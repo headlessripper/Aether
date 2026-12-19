@@ -1,0 +1,8 @@
+/target
+**/__pycache__/
+voice/.venv/
+*.log
+
+/studio/src-tauri/gen
+
+/models/

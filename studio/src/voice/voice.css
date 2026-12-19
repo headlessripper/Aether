@@ -1,0 +1,77 @@
+/* Voice mode, after Herzian Code's: a floating card over the dimmed, blurred Studio. Aether's palette: zinc, with
+   the brand indigo while it listens, teal while it thinks and violet while it speaks. */
+.vo { --vo-listen: #8f9bf5; --vo-think: #5fc4d0; --vo-speak: #b99af2; --vo-tone: var(--vo-listen);
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
+  background: color-mix(in srgb, var(--background) 55%, transparent); backdrop-filter: blur(16px) saturate(120%);
+  animation: vo-in .22s ease-out; }
+.vo-thinking, .vo-transcribing { --vo-tone: var(--vo-think); }
+.vo-speaking { --vo-tone: var(--vo-speak); }
+.vo-off, .vo-starting { --vo-tone: var(--muted-foreground); }
+@keyframes vo-in { from { opacity: 0; } to { opacity: 1; } }
+.vo-card { position: relative; width: min(500px, 100%); max-height: calc(100vh - 40px); overflow: auto; scrollbar-width: none;
+  display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 52px 28px 22px; border-radius: 26px;
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--vo-tone) 8%, transparent), transparent 60%),
+              linear-gradient(180deg, var(--popover), var(--background));
+  border: 1px solid color-mix(in srgb, var(--vo-tone) 14%, var(--border));
+  box-shadow: 0 30px 80px -20px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.03) inset, 0 0 120px -50px color-mix(in srgb, var(--vo-tone) 40%, transparent);
+  transition: border-color .6s;
+  animation: vo-pop .28s cubic-bezier(.2,.9,.3,1.2); }
+.vo-card::-webkit-scrollbar { display: none; }
+@keyframes vo-pop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.vo-corner { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vo-x { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent); color: var(--muted-foreground); }
+.vo-x:hover { color: var(--foreground); }
+.vo-chip { height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; font-size: 11.5px;
+  color: var(--muted-foreground); border: 1px solid var(--border); }
+.vo-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vo-tone); transition: color .6s; }
+.vo-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: vo-glow 1.6s ease-in-out infinite; }
+.vo-off .vo-dot { animation: none; }
+@keyframes vo-glow { 0%, 100% { box-shadow: 0 0 0 0 currentColor; opacity: 1; } 50% { box-shadow: 0 0 10px 2px currentColor; opacity: .7; } }
+.vo-orb, .vo-orb-fallback { flex: none; }
+.vo-orb-fallback { --o: var(--vo-listen); border-radius: 50%; transition: background .6s, box-shadow .6s;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--o) 70%, #fff), color-mix(in srgb, var(--o) 45%, #000) 60%, color-mix(in srgb, var(--o) 12%, #000));
+  box-shadow: 0 0 80px color-mix(in srgb, var(--o) 30%, transparent); }
+.vo-orb-fallback.vo-orb-working { --o: var(--vo-think); }
+.vo-orb-fallback.vo-orb-speaking { --o: var(--vo-speak); }
+.vo-orb-fallback.vo-orb-idle { --o: #71717a; box-shadow: none; }
+.vo-captions { min-height: 92px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.vo-heard { margin: 0; font-size: 14px; color: var(--muted-foreground); }
+.vo-saying { margin: 0; font-size: 17px; line-height: 1.55; color: var(--foreground); text-wrap: pretty; }
+.vo-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vo-step { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11px;
+  color: var(--muted-foreground); background: color-mix(in srgb, var(--foreground) 5%, transparent); animation: vo-in .25s ease-out; }
+.vo-step.bad { color: var(--destructive); }
+.vo-ask { display: flex; gap: 8px; }
+.vo-err { margin: 0; font-size: 12.5px; color: var(--destructive); max-width: 420px; text-align: center; }
+.vo-meter { display: block; width: 140px; height: 3px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 8%, transparent); overflow: hidden; }
+.vo-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--vo-tone); transition: width .1s, background .6s; }
+.vo-controls { display: flex; align-items: center; gap: 26px; }
+.vo-btn { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent); color: var(--muted-foreground); transition: color .15s, background .15s; }
+.vo-btn:hover:not(:disabled), .vo-btn[aria-pressed="true"] { color: var(--foreground); }
+.vo-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--foreground) 14%, transparent); }
+.vo-main { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: transparent;
+  color: var(--foreground); border: 2.5px solid color-mix(in srgb, var(--foreground) 85%, transparent); transition: transform .12s; }
+.vo-main:active:not(:disabled) { transform: scale(.95); }
+.vo-sq { width: 26px; height: 26px; border-radius: 7px; background: var(--vo-tone); }
+.vo-btn:disabled, .vo-main:disabled { opacity: .4; cursor: default; }
+.vo-btn:focus-visible, .vo-main:focus-visible, .vo-x:focus-visible { outline: 2px solid var(--vo-listen); outline-offset: 3px; }
+.vo-hint { font-size: 11.5px; color: color-mix(in srgb, var(--muted-foreground) 75%, transparent); text-align: center; }
+@media (max-height: 640px) { .vo-orb, .vo-orb-fallback { transform: scale(.75); margin: -30px 0; } }
+@media (prefers-reduced-motion: reduce) { .vo, .vo-card, .vo-dot, .vo-step { animation: none; } }
+
+/* The floating widget: the window is the card (native rounded corners and shadow), always on top, dragged by
+   its card. */
+html.vo-window, html.vo-window body { background: #0f0f12 !important; overflow: hidden; }
+.vo.vo-widget { background: transparent; backdrop-filter: none; padding: 0; animation: none; }
+.vo-widget .vo-card { width: 100%; height: 100vh; max-height: none; padding: 36px 20px 14px; gap: 10px; cursor: default;
+  border: 0; border-radius: 0; box-shadow: none; animation: none; }
+.vo-widget .vo-captions { min-height: 52px; }
+
+/* Talk | Dictate: one voice feature, two modes. */
+.vo-modes { display: inline-flex; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.vo-modes button { height: 26px; padding: 0 12px; border-radius: 999px; border: 0; background: transparent; cursor: pointer;
+  font-size: 12px; color: var(--muted-foreground); transition: background .15s, color .15s; }
+.vo-modes button[aria-selected="true"] { background: color-mix(in srgb, var(--foreground) 12%, transparent); color: var(--foreground); }
+.vo-modes button:focus-visible { outline: 2px solid var(--vo-listen); outline-offset: 2px; }

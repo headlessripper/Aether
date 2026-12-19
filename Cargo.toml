@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+members = ["crates/aether-core", "studio/src-tauri"]
+# Plain `cargo build` builds only the core; Studio: `cargo build -p aether-studio`.
+default-members = ["crates/aether-core"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+authors = ["Zashiron"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
