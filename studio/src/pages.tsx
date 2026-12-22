@@ -10,6 +10,11 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { describeVoice, openFolder, preview, startCore, stopPreview, useStatus, useVoices, type Settings } from "@/lib/aether";
 import { cn } from "@/lib/utils";
+import { SpeechTest } from "@/speech-test";
+import { DictationSettings } from "@/dictation-settings";
+import { VoiceIdentity } from "@/voice-identity";
+import { MemorySettings } from "@/memory-settings";
+import { UpdatesSection } from "@/updates";
 
 type PageProps = { s: Settings; set: (p: Partial<Settings>) => void };
 
@@ -31,7 +36,7 @@ export function GeneralPage({ s, set }: PageProps) {
             <HotkeyInput value={s.hotkey_pause} onChange={(v) => set({ hotkey_pause: v })} />
           </Row>
         </Section>
-        <Section title="Voice" description="One voice feature: talk with Aether, or dictate into any app. The same floating widget, switch with Talk | Dictate or by saying “take dictation”.">
+        <Section title="Voice" description="One voice widget. Talk and Aether answers; say “take dictation” (or use the Dictate shortcut) and your words are typed into the app you're in.">
           <Row label="Talk to Aether" description="Opens the voice widget. Talk; Aether answers out loud. Talk over it to interrupt.">
             <HotkeyInput value={s.hotkey_voice} onChange={(v) => set({ hotkey_voice: v })} />
           </Row>
@@ -64,6 +69,12 @@ export function GeneralPage({ s, set }: PageProps) {
           </Row>
           <Row label="Show the tray icon" description="When hidden, open Aether again from the Start menu to bring it back.">
             <Switch checked={s.show_tray_icon} onCheckedChange={(v) => set({ show_tray_icon: v })} />
+          </Row>
+        </Section>
+
+        <Section title="Alerts" description="Aether tells you out loud when something needs you soon. Each alert also shows as a notification.">
+          <Row label="Speak important alerts" description="Battery at 20, 10 and 5 percent while unplugged, the system drive almost full, memory almost full. Waits while Aether is reading or a game is full screen, unless it can't wait.">
+            <Switch checked={s.spoken_alerts !== false} onCheckedChange={(v) => set({ spoken_alerts: v })} />
           </Row>
         </Section>
 
@@ -111,6 +122,12 @@ export function VoicePage({ s, set }: PageProps) {
             </div>
           </Row>
         </Section>
+
+        <DictationSettings s={s} set={set} />
+
+        <VoiceIdentity s={s} set={set} />
+
+        <SpeechTest />
 
         <Section title="Try it" description="Type anything, then press play on a voice.">
           <div className="p-3">
@@ -274,19 +291,24 @@ export function AgentsPage({ s, set }: PageProps) {
           <Row label="Use the web" description="Lets the assistant look things up and read web pages in its own private browser. Questions about your files never leave this PC.">
             <Switch checked={s.allow_web} onCheckedChange={(v) => set({ allow_web: v })} />
           </Row>
+          <Row label="Let the assistant use apps (experimental)" description="Click, type and press keys in other apps when you ask it to. It can't see the screen yet, only what apps report and the text on screen, so it can act in the wrong place; it always works in the window it looked at, and Esc or moving the mouse stops it.">
+            <Switch checked={!!s.assistant_can_act} onCheckedChange={(v) => set({ assistant_can_act: v })} />
+          </Row>
         </Section>
+        <MemorySettings s={s} set={set} />
         <AgentAccess s={s} set={set} />
       </div>
     </>
   );
 }
 
-export function AboutPage() {
+export function AboutPage({ s, set }: PageProps) {
   const st = useStatus(10_000);
   return (
     <>
-      <PageHeader title="About" description="Aether 0.1 by Zashiron. Voices by OpenVox, running entirely on this PC." />
+      <PageHeader title="About" description="Aether by Zashiron. Voices by OpenVox, running entirely on this PC." />
       <div className="space-y-8">
+        <UpdatesSection s={s} set={set} />
         <Section title="Files">
           <Row label="Settings" description={st?.settings_path}>
             <Button variant="outline" size="sm" onClick={() => openFolder("config")}>
@@ -300,7 +322,7 @@ export function AboutPage() {
           </Row>
         </Section>
         <Section title="Privacy">
-          <Row label="Everything runs on this PC" description="Reading, voices and the assistant's models run locally. The only network use is the assistant's web lookups (which you can turn off on the Agents page) and the one-time model download." />
+          <Row label="Everything runs on this PC" description="Reading, voices and the assistant's models run locally. The only network use is the assistant's web lookups (which you can turn off on the Agents page), model downloads, and the daily update check (which you can turn off above)." />
         </Section>
       </div>
     </>

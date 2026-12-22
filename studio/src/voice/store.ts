@@ -17,7 +17,9 @@ type Launch = { mode: VoiceMode; ask: string };
 type State = {
   phase: VoicePhase;
   mode: VoiceMode;
-  target: string;      // the app dictation types into
+  target: string;      // short name of the app your words would be typed into
+  editable: boolean;   // a text field there has focus
+  went: "" | "typed" | "asked";
   muted: boolean;
   heard: string;
   saying: string;
@@ -26,9 +28,10 @@ type State = {
   error: string;
   device: string;
   aec: string;
+  room: string;        // a microphone or room problem processing can't fix (clipping, echo, very quiet voice)
 };
 
-let state: State = { phase: "off", mode: "smart", target: "", muted: false, heard: "", saying: "", steps: [], confirm: null, error: "", device: "", aec: "" };
+let state: State = { phase: "off", mode: "smart", target: "", editable: false, went: "", muted: false, heard: "", saying: "", steps: [], confirm: null, error: "", device: "", aec: "", room: "" };
 const subs = new Set<() => void>();
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -51,7 +54,7 @@ function onEvent(e: Record<string, any>) {
       level = { low: e.low, high: e.high, rms: e.rms };
       return;
     case "vstate": {
-      const patch: Partial<State> = { phase: e.phase, mode: e.mode ?? state.mode, target: e.target ?? "", heard: e.heard, saying: e.saying, muted: e.muted, aec: e.aec ?? "" };
+      const patch: Partial<State> = { phase: e.phase, target: e.target ?? "", editable: !!e.editable, went: e.went ?? "", heard: e.heard, saying: e.saying, muted: e.muted, aec: e.aec ?? "", room: e.room ?? "" };
       if (e.error) patch.error = e.error;
       if (e.phase === "hearing") { patch.steps = []; patch.error = ""; }
       set(patch);

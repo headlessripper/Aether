@@ -186,6 +186,11 @@ fn status() -> Status {
 fn open_folder(which: String) {
     let path = match which.as_str() {
         "logs" => local_dir().join("logs"),
+        "recordings" => {
+            let p = local_dir().join("recordings");
+            let _ = std::fs::create_dir_all(&p);
+            p
+        }
         _ => config_dir(),
     };
     let _ = std::process::Command::new("explorer.exe").arg(path).spawn();
@@ -286,6 +291,107 @@ fn brain_send(app: AppHandle, state: tauri::State<Mutex<Brain>>, msg: Value) -> 
         b.stdin = stdin;
     }
     let stdin = b.stdin.as_mut().ok_or("no stdin")?;
+    writeln!(stdin, "{msg}").map_err(|e| e.to_string())?;
+    stdin.flush().map_err(|e| e.to_string())
+}
+
+/// Your words for dictation (names, terms), in the voice engine's vocabulary file.
+#[tauri::command]
+fn get_words() -> Value {
+    std::fs::read_to_string(local_dir().join("voice-vocab.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Array(vec![]))
+}
+
+#[tauri::command]
+fn save_words(words: Value) -> Result<(), String> {
+    if !words.is_array() {
+        return Err("expected a list".into());
+    }
+    let dir = local_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let tmp = dir.join("voice-vocab.json.tmp");
+    std::fs::write(&tmp, serde_json::to_string_pretty(&words).unwrap()).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, dir.join("voice-vocab.json")).map_err(|e| e.to_string())
+}
+
+/// Whether you've enrolled your voice (the voiceprint file exists).
+fn read_update() -> Value {
+    let mut v: Value = std::fs::read_to_string(local_dir().join("update.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| serde_json::json!({}));
+    v["studio_version"] = Value::from(env!("CARGO_PKG_VERSION"));
+    v
+}
+
+/// The updater's state, written by the core (see crates/aether-core/src/update.rs).
+#[tauri::command]
+fn update_status() -> Value {
+    let mut v = read_update();
+    v["core_running"] = Value::from(unsafe { FindWindowW(w!("AetherCoreWindow"), None) }.is_ok());
+    v
+}
+
+/// update_check | update_download | update_install, done by the core. After installing, Studio
+/// restarts into the new version once the core reports it's in place.
+#[tauri::command]
+fn update_command(app: AppHandle, op: String) -> Result<bool, String> {
+    if !matches!(op.as_str(), "update_check" | "update_download" | "update_install") {
+        return Err("unknown update command".into());
+    }
+    let target = read_update()["latest"].as_str().unwrap_or("").to_string();
+    if !send_to_core(&serde_json::json!({ "op": op })) {
+        return Err("Aether isn't running. Start it, then try again.".into());
+    }
+    if op == "update_install" {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        std::thread::spawn(move || {
+            for _ in 0..240 {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                let v = read_update();
+                if v["state"] == "error" {
+                    return;
+                }
+                if v["state"] == "none" && v["current"].as_str() == Some(target.as_str()) {
+                    let _ = Command::new(&exe).spawn();
+                    app.exit(0);
+                    return;
+                }
+            }
+        });
+    }
+    Ok(true)
+}
+
+#[tauri::command]
+fn voiceprint_status() -> bool {
+    local_dir().join("voiceprint.json").is_file()
+}
+
+/// Whether the GPU second pass for dictation can run (NVIDIA GPU + the Whisper model downloaded).
+#[tauri::command]
+fn second_pass_ready() -> bool {
+    let home = std::env::var("USERPROFILE").unwrap_or_default();
+    PathBuf::from(home).join(".cache/huggingface/hub/models--Systran--faster-distil-whisper-large-v3/snapshots").is_dir()
+}
+
+/// The speech recorder (Voice > Test speech recognition): started when that page opens, events
+/// go to the window as "recorder" events, ended by "quit" or with Studio.
+#[derive(Default)]
+struct Recorder {
+    child: Option<Child>,
+    stdin: Option<ChildStdin>,
+}
+
+#[tauri::command]
+fn recorder_send(app: AppHandle, state: tauri::State<Mutex<Recorder>>, msg: Value) -> Result<(), String> {
+    let mut r = state.lock().unwrap();
+    let alive = r.child.as_mut().map(|c| c.try_wait().ok().flatten().is_none()).unwrap_or(false);
+    if !alive {
+        if msg["op"] == "quit" {
+            return Ok(());
+        }
+        let (child, stdin) = spawn_python(&app, "voice/aether_record.py", &[], "recorder")?;
+        r.child = Some(child);
+        r.stdin = stdin;
+    }
+    let stdin = r.stdin.as_mut().ok_or("no stdin")?;
     writeln!(stdin, "{msg}").map_err(|e| e.to_string())?;
     stdin.flush().map_err(|e| e.to_string())
 }
@@ -399,8 +505,10 @@ fn open_voice(app: &AppHandle, launch: Launch) {
     }
 }
 
+// async: creating a window from a synchronous command deadlocks on Windows (the window appears but its
+// page never loads, then Studio stops responding). Async commands run off the main thread.
 #[tauri::command]
-fn show_voice(app: AppHandle, mode: Option<String>) {
+async fn show_voice(app: AppHandle, mode: Option<String>) {
     open_voice(&app, Launch { mode: mode.unwrap_or_else(|| "smart".into()), ask: String::new() });
 }
 
@@ -481,14 +589,20 @@ fn main() {
             }
         }))
         .manage(Mutex::new(Brain::default()))
+        .manage(Mutex::new(Recorder::default()))
         .manage(Mutex::new(Launch::default()))
-        .invoke_handler(tauri::generate_handler![get_settings, save_settings, voices, preview, stop, status, open_folder, start_core, brain_send, setup_status, start_setup, wants_voice, show_voice, close_voice, show_studio, mcp_info, add_to_claude_desktop, take_launch])
+        .invoke_handler(tauri::generate_handler![get_settings, save_settings, voices, preview, stop, status, open_folder, start_core, brain_send, setup_status, start_setup, wants_voice, show_voice, close_voice, show_studio, mcp_info, add_to_claude_desktop, take_launch, recorder_send, get_words, save_words, second_pass_ready, voiceprint_status, update_status, update_command])
         .build(tauri::generate_context!())
         .expect("Aether Studio failed to start")
         .run(|app, event| {
             // The assistant process ends with Studio.
             if let tauri::RunEvent::Exit = event {
                 if let Some(state) = app.try_state::<Mutex<Brain>>() {
+                    if let Some(mut c) = state.lock().unwrap().child.take() {
+                        let _ = c.kill();
+                    }
+                }
+                if let Some(state) = app.try_state::<Mutex<Recorder>>() {
                     if let Some(mut c) = state.lock().unwrap().child.take() {
                         let _ = c.kill();
                     }

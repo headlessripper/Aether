@@ -1,0 +1,22 @@
+# Read aloud in Studio > Voice > Test speech recognition. One sentence per line.
+# [quiet] lines are read in a quiet room, [noise] lines with music, a fan or a video playing.
+[quiet] Hey Aether, read the selected paragraph aloud.
+[quiet] Aether, what's my battery level?
+[quiet] OpenVox is the voice engine that Zashiron built for Aether.
+[quiet] Kokoro voices run on the GPU when one is available.
+[quiet] Dear Sam, thanks for sending the invoice on Tuesday.
+[quiet] I'll be there at three thirty, so please save me a seat.
+[quiet] The meeting moved to the fourteenth of January at nine a.m.
+[quiet] Open Notepad and write a short list of groceries.
+[quiet] Ether is a colourless liquid that was used in early anaesthesia.
+[quiet] I can either go today or tomorrow, whichever works for you.
+[quiet] Please send the pull request after the tests pass on GitHub.
+[quiet] Our revenue grew twelve percent compared with last quarter.
+[quiet] Take dictation.
+[quiet] New paragraph. The second draft is shorter and much clearer.
+[quiet] Stop dictating.
+[noise] Hey Aether, turn the volume down a little.
+[noise] Remind me to call Priya at five fifteen this evening.
+[noise] The Rust core keeps a small tray icon and a few hotkeys.
+[noise] Can you summarise this PDF in three bullet points?
+[noise] What time works for you next week?

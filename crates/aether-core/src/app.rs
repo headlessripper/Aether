@@ -37,6 +37,11 @@ const TIMER_TRIPLE: usize = 7;
 
 pub enum UiEvent {
     Extracted(Extraction),
+    Alert(crate::alerts::Alert),
+    /// A newer Aether was found (version).
+    UpdateFound(String),
+    /// The update is installed and the new core started: quit.
+    UpdateInstalled(String),
     Speech(speech::Event),
 }
 
@@ -135,6 +140,16 @@ pub fn run() {
         APP.with(|a| *a.borrow_mut() = Some(app));
         crate::info!("aether-core running");
         first_run_setup();
+        crate::alerts::start(|a| post(UiEvent::Alert(a)));
+        let flag = |key: &'static str| move || Settings::load().extra.get(key).and_then(|v| v.as_bool()).unwrap_or(true);
+        crate::update::start(flag("check_updates"), flag("auto_update_download"), |v| post(UiEvent::UpdateFound(v)));
+        if std::env::args().any(|a| a == "--after-update") {
+            with_app(|a| a.tray.notify("Aether updated", &format!("You're on Aether {}.", crate::update::CURRENT)));
+        }
+        // A new user: open Studio, which starts with onboarding (voice, shortcuts, microphone, your voice).
+        if !with_app(|a| a.settings.extra.get("onboarded").and_then(|v| v.as_bool()).unwrap_or(false)).unwrap_or(true) {
+            launch_studio(&[]);
+        }
 
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
@@ -335,6 +350,35 @@ fn on_state(s: State) {
 
 fn on_event(ev: UiEvent) {
     match ev {
+        UiEvent::UpdateFound(version) => {
+            let ready = crate::update::state().state == "ready";
+            let body = if ready {
+                format!("Aether {version} is downloaded. Open Studio > About to restart into it.")
+            } else {
+                format!("Aether {version} is available. Open Studio > About to get it.")
+            };
+            with_app(|a| a.tray.notify("Update available", &body));
+        }
+        UiEvent::UpdateInstalled(version) => {
+            crate::info!("update: quitting so Aether {version} can start");
+            unsafe { PostQuitMessage(0) };
+        }
+        UiEvent::Alert(alert) => {
+            crate::info!("alert {}: {}", alert.key, alert.text);
+            with_app(|a| {
+                a.tray.notify(&alert.title, &alert.text);
+                let spoken = a.settings.extra.get("spoken_alerts").and_then(|v| v.as_bool()).unwrap_or(true);
+                if !spoken {
+                    return;
+                }
+                // Not over something you're listening to or a game/presentation, unless it can't wait.
+                let in_the_way = a.busy() || crate::speech::arbiter::signals(false).fullscreen;
+                if alert.urgent || !in_the_way {
+                    let (voice, speed) = a.settings.voice_for(None);
+                    a.speech.send(Cmd::Speak { text: alert.text, voice, speed, barge: a.settings.stop_by_voice });
+                }
+            });
+        }
         UiEvent::Extracted(ex) => {
             crate::info!(
                 "extracted {} chars via '{}' from {:?} in {} ms (uia {:?} ms, ocr {:?} ms, coverage {:?}) {:?}",
@@ -508,6 +552,23 @@ fn on_command(json: &str) -> isize {
             start_capture();
             true
         }
+        "update_check" => crate::update::job(|| {
+            let s = crate::update::check();
+            if s.state == "available" && Settings::load().extra.get("auto_update_download").and_then(|v| v.as_bool()).unwrap_or(true) && s.installable {
+                if let Err(e) = crate::update::download() {
+                    crate::update::fail(e);
+                }
+            }
+        }),
+        "update_download" => crate::update::job(|| {
+            if let Err(e) = crate::update::download() {
+                crate::update::fail(e);
+            }
+        }),
+        "update_install" => crate::update::job(|| match crate::update::install() {
+            Ok(v) => post(UiEvent::UpdateInstalled(v)),
+            Err(e) => crate::update::fail(e),
+        }),
         _ => false,
     };
     handled as isize

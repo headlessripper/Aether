@@ -8,6 +8,8 @@ import { useSettings } from "@/lib/aether";
 import { cn } from "@/lib/utils";
 import { AssistantPage } from "@/assistant";
 import { AboutPage, AgentsPage, GeneralPage, PerformancePage, ReadingPage, VoicePage } from "@/pages";
+import { invoke } from "@tauri-apps/api/core";
+import { Onboarding } from "@/onboarding";
 
 type PageId = "assistant" | "general" | "voice" | "reading" | "performance" | "agents" | "about";
 
@@ -48,6 +50,25 @@ function TitleBar({ saved }: { saved: string }) {
 export default function App() {
   const [page, setPage] = useState<PageId>("assistant");
   const { settings, update, saved } = useSettings();
+  const [onboarding, setOnboarding] = useState<boolean | null>(null);
+  if (settings && onboarding === null) setOnboarding(!settings.onboarded || new URLSearchParams(location.search).has("onboarding"));
+
+  if (settings && onboarding) {
+    return (
+      <TooltipProvider>
+        <main className="flex h-full flex-col bg-background/80 text-[13.5px]">
+          <TitleBar saved="idle" />
+          <div className="min-h-0 flex-1">
+            <Onboarding s={settings} set={update} onDone={(go) => {
+              setOnboarding(false);
+              setPage("assistant");
+              if (go === "voice" && inTauri) void invoke("show_voice");
+            }} />
+          </div>
+        </main>
+      </TooltipProvider>
+    );
+  }
 
   return (
     <TooltipProvider>
@@ -111,7 +132,7 @@ export default function App() {
                 ) : page === "agents" ? (
                   <AgentsPage s={settings} set={update} />
                 ) : (
-                  <AboutPage />
+                  <AboutPage s={settings} set={update} />
                 )}
               </div>
             </ScrollArea>

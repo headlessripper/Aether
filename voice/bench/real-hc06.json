@@ -1,0 +1,1001 @@
+{
+ "model": "distil-large-v3",
+ "device": "cuda",
+ "disagreement": 12.93,
+ "terms_whisper": 133,
+ "terms_whistle_same": 101,
+ "whisper_seconds": 136,
+ "whistle_seconds": 341,
+ "rows": [
+  {
+   "start": 0.7,
+   "whisper": "Hello everyone. Do you want to quickly learn how to control Arduino from your phone or computer by using wireless Bluetooth connection?",
+   "whistle": "Hello everyone, do you want to quickly learn how to controll Arduino from your phone or computer by using Viola's Bluetooth connection?",
+   "diff": 2
+  },
+  {
+   "start": 8.7,
+   "whisper": "Then, do you want to learn how to send messages from your phone to your Arduino by using a Bluetooth connection?",
+   "whistle": "Then, do you want to learn how to send messages from your phone to your adreno by using a Bluetooth connection?",
+   "diff": 1
+  },
+  {
+   "start": 15.7,
+   "whisper": "Then, do you want to learn the basics of how to code a communication interface between external devices and Arduino such that C++ code can interpret serial communication messages?",
+   "whistle": "Then, do you want to learn the basics of how to code a communication interface between external devices and Arduino such that C++ code can interpret serial communication messages?",
+   "diff": 0
+  },
+  {
+   "start": 27.7,
+   "whisper": "then do you want to learn how to properly implement a circuit and connect all the parts and pins such that the communication can be established?",
+   "whistle": "Then do you want to learn how to properly implement a circuit and connect all the parts and pins such as the communication can be established.",
+   "diff": 1
+  },
+  {
+   "start": 36.2,
+   "whisper": "If you want to do that, you're watching the correct video and you're at the right place.",
+   "whistle": "If you want to do that you are watching the correct video and you are the right place.",
+   "diff": 3
+  },
+  {
+   "start": 41.2,
+   "whisper": "So, why is this project so important?",
+   "whistle": "So why is this project so important?",
+   "diff": 0
+  },
+  {
+   "start": 46.6,
+   "whisper": "Well, by learning how to establish a wireless communication between Arduino and external devices, such as, for example, a Raspberry Pi, or your computer,",
+   "whistle": "Well, by learning how to establish a wireless communication between Arduino and external devices, such as, for example, Rasberry Pi or your computer,",
+   "diff": 2
+  },
+  {
+   "start": 55.6,
+   "whisper": "you can start creating amazing Internet of Things projects that will integrate",
+   "whistle": "you can start creating an amazing internet of things projects that will integrate",
+   "diff": 1
+  },
+  {
+   "start": 60.8,
+   "whisper": "remote control, robotics, artificial intelligence, robot autonomy, etc.",
+   "whistle": "Remote control, robotics, artificial intelligence, robot autonomy, etc.",
+   "diff": 0
+  },
+  {
+   "start": 68.2,
+   "whisper": "Here is the final learning outcome of this project. Over here you can see my phone,",
+   "whistle": "Here is the final learning outcome of this project. Over here you can see my phone.",
+   "diff": 0
+  },
+  {
+   "start": 73.7,
+   "whisper": "it's an Android device and this phone runs serial Bluetooth terminal. It's a simple",
+   "whistle": "It's an undrawed device and this phone runs serial blue to terminal. It's a simple process.",
+   "diff": 4
+  },
+  {
+   "start": 79.9,
+   "whisper": "program that can be used to send messages from your phone to the Arduino device.",
+   "whistle": "program that can be used to send messages from your phone to the Arduino device.",
+   "diff": 0
+  },
+  {
+   "start": 85.6,
+   "whisper": "Over here I will simply type a message.",
+   "whistle": "Over here I will simply type a message.",
+   "diff": 0
+  },
+  {
+   "start": 88.9,
+   "whisper": "For example, how are you?",
+   "whistle": "For example, how are you?",
+   "diff": 0
+  },
+  {
+   "start": 95.5,
+   "whisper": "And I need to end the message with a pound key.",
+   "whistle": "And I need to end the message with the pound key.",
+   "diff": 1
+  },
+  {
+   "start": 100.0,
+   "whisper": "And I'll press send.",
+   "whistle": "So present.",
+   "diff": 5
+  },
+  {
+   "start": 102.0,
+   "whisper": "And you can see that this message is being sent and I coded my Arduino such that it sends",
+   "whistle": "you can see that this message is being sent and I quoted my ordinance such that it sends back",
+   "diff": 4
+  },
+  {
+   "start": 107.5,
+   "whisper": "back the message and it's saying Arduino sends back, how are you?",
+   "whistle": "back the message and it's saying Arduino sends back, how are you?",
+   "diff": 0
+  },
+  {
+   "start": 112.2,
+   "whisper": "Perfect.",
+   "whistle": "Perfect.",
+   "diff": 0
+  },
+  {
+   "start": 114.5,
+   "whisper": "Over here you can see my computer and you can see my Arduino serial monitor.",
+   "whistle": "Here you can see my computer and you can see my Arduino serial monitor.",
+   "diff": 1
+  },
+  {
+   "start": 119.2,
+   "whisper": "and you can clearly see the messages that are being sent from my mobile phone device.",
+   "whistle": "And you can clearly see the messages that are being sent from my mobile phone device.",
+   "diff": 0
+  },
+  {
+   "start": 124.3,
+   "whisper": "Before I start, I would like to mention the following.",
+   "whistle": "Before a start I would like to mention the following.",
+   "diff": 1
+  },
+  {
+   "start": 128.0,
+   "whisper": "It took me a significant amount of time, energy and planning to create this completely free video tutorial",
+   "whistle": "It took me a significant amount of time, energy, and planning to create this completely free video tutorial.",
+   "diff": 0
+  },
+  {
+   "start": 134.3,
+   "whisper": "as well as more than 300 free video tutorials that you can find on my YouTube page.",
+   "whistle": "as well as more than 300 free video tutorials that you can find on my Aether page.",
+   "diff": 1
+  },
+  {
+   "start": 139.9,
+   "whisper": "And consequently, I kindly ask you to press the like and subscribe buttons.",
+   "whistle": "And consequently I kindly ask you to press the like and subscribe buttons.",
+   "diff": 0
+  },
+  {
+   "start": 143.9,
+   "whisper": "Thanks a lot.",
+   "whistle": "Thanks a lot.",
+   "diff": 0
+  },
+  {
+   "start": 145.2,
+   "whisper": "Okay, let's start with explanations.",
+   "whistle": "Okay, let's start with explanations.",
+   "diff": 0
+  },
+  {
+   "start": 148.3,
+   "whisper": "Here is the basic wiring diagram for the HC-06 module.",
+   "whistle": "Here's the basic wiring diagram for the HC06 module.",
+   "diff": 4
+  },
+  {
+   "start": 153.3,
+   "whisper": "Here is the HC-06 module and this module has four pins.",
+   "whistle": "Here is the HC06 module, and this module has four pins.",
+   "diff": 2
+  },
+  {
+   "start": 159.3,
+   "whisper": "The first pin denoted by VCC should be connected to the 5 volts of Arduino.",
+   "whistle": "The first pin they noted by VCC should be connected to the five volts of Arduino.",
+   "diff": 3
+  },
+  {
+   "start": 165.3,
+   "whisper": "The second pin, that is the ground pin or G&D pin, should be connected to the ground of Arduino.",
+   "whistle": "The second pin, that is the ground pin or GND pin, should be connected to the ground of Arduino.",
+   "diff": 2
+  },
+  {
+   "start": 173.3,
+   "whisper": "Secondly, we have two communication pins.",
+   "whistle": "Secondly, we have two communication pins.",
+   "diff": 0
+  },
+  {
+   "start": 177.3,
+   "whisper": "The pin, TXD, should be connected to the pin 2 of Arduino.",
+   "whistle": "The pin TXD should be connected to the pin 2 of Arduino.",
+   "diff": 0
+  },
+  {
+   "start": 183.8,
+   "whisper": "And the last pin that's called the RXD pin should be connected to the pin tree of Arduino by using this voltage divider.",
+   "whistle": "And the last pin that's called the Rust pin should be connected to the pin tree over Duino by using this voltage divider.",
+   "diff": 3
+  },
+  {
+   "start": 195.7,
+   "whisper": "That is, we connect pin three of Arduino to the input of our voltage divider.",
+   "whistle": "That is, we connect pin 3 of our Duino to the input of our voltage divider.",
+   "diff": 3
+  },
+  {
+   "start": 201.7,
+   "whisper": "And the output of the voltage divider, that is, this terminal over here, should be connected to the RXD pin of our module.",
+   "whistle": "and the output of the voltage divider that is this terminal over here should be connected to the Rust pin of R module.",
+   "diff": 2
+  },
+  {
+   "start": 213.1,
+   "whisper": "The purpose of the voltage divider is to shift the Arduino pin 3 voltage from 5 volts to approximately 3.3 volts necessary for the RXD pin of the HC-06.",
+   "whistle": "The purpose of the voltage divider is to shift the Arduino pin 3 voltage from 5 volts to approximately 3.3 volts necessary for the Rust pin of the HC06.",
+   "diff": 3
+  },
+  {
+   "start": 227.0,
+   "whisper": "In my case, I'm using 1 kilo-on and 2.2.2 kilo-on.",
+   "whistle": "In my case, I'm using 1 kilo on and 2.2 kilo on.",
+   "diff": 1
+  },
+  {
+   "start": 231.7,
+   "whisper": "on resistors. And let's look into the formula for voltage shift. Here's the voltage that",
+   "whistle": "on resistors and let's look into the formula for voltage shift here's the voltage that will",
+   "diff": 1
+  },
+  {
+   "start": 239.8,
+   "whisper": "will be read by our module. That is, the voltage is from here to the ground. And by",
+   "whistle": "That will be read by our module. That is, the voltage is from here to the ground.",
+   "diff": 3
+  },
+  {
+   "start": 247.2,
+   "whisper": "using the standard formula for the voltage divider, we will see that this voltage is",
+   "whistle": "using the standard formula for the voltage divider we will see that this voltage is",
+   "diff": 0
+  },
+  {
+   "start": 252.5,
+   "whisper": "3.43 volts or 3.44 volts. And that's approximately 3.3 volts necessary for",
+   "whistle": "is 3.4 tree vaults or 3.4 four vaults and that's approximately 3.3 vaults necessary for this",
+   "diff": 9
+  },
+  {
+   "start": 261.0,
+   "whisper": "this pin over here. Here are a few important comments. In my circuit and in my code, I selected",
+   "whistle": "this being over here here are a few important comments in my circuit and in my code I selected the",
+   "diff": 2
+  },
+  {
+   "start": 268.9,
+   "whisper": "the pins 2 and 3 of Arduino to read and send data to my module. However, you can select any",
+   "whistle": "the pins two and three of our doino to read and send data to my module however you can select any other",
+   "diff": 5
+  },
+  {
+   "start": 275.5,
+   "whisper": "other pin. For example, you can select pins from 2 to 13. You should not use the pins 0 and 1. Also,",
+   "whistle": "other pin for example you can select pins from 2 to 13 you should not use the pins zero and one also the",
+   "diff": 3
+  },
+  {
+   "start": 283.5,
+   "whisper": "do not connect TXD to the analog pins. After you connect all the wires and after you add",
+   "whistle": "do not connect TXD to the analog pins. After you connect all the virus and after you add resistance,",
+   "diff": 2
+  },
+  {
+   "start": 293.1,
+   "whisper": "resistors, you need to enter the following Arduino code.",
+   "whistle": "resisters, you need to enter the following Arduino code.",
+   "diff": 1
+  },
+  {
+   "start": 296.9,
+   "whisper": "And let's explain this code line by line.",
+   "whistle": "Now let's explain this code line by line.",
+   "diff": 1
+  },
+  {
+   "start": 300.2,
+   "whisper": "To establish the communication, I'm using this library",
+   "whistle": "To establish the communication, I'm using this library called",
+   "diff": 1
+  },
+  {
+   "start": 303.4,
+   "whisper": "called software serial.",
+   "whistle": "called Software Serial.",
+   "diff": 0
+  },
+  {
+   "start": 306.1,
+   "whisper": "Then over here, I assign the ports, or the pins,",
+   "whistle": "Then over here I sign the ports or the pins.",
+   "diff": 1
+  },
+  {
+   "start": 309.3,
+   "whisper": "TX and RX.",
+   "whistle": "the x and rx.",
+   "diff": 2
+  },
+  {
+   "start": 312.9,
+   "whisper": "Then I create BT serial object by specifying TX and RX",
+   "whistle": "Then I create BT serial object by specifying TX and RX in",
+   "diff": 1
+  },
+  {
+   "start": 319.0,
+   "whisper": "in the constructor.",
+   "whistle": "in the constructor.",
+   "diff": 0
+  },
+  {
+   "start": 321.6,
+   "whisper": "In my setup, I'm a set up.",
+   "whistle": "In my setup...",
+   "diff": 5
+  },
+  {
+   "start": 323.1,
+   "whisper": "I simply start my serial monitor with the bod rate of 9,600 and I initialize the",
+   "whistle": "I simply start my cereal monitor with the bod rate of 9,600, and I initialize the bod.",
+   "diff": 2
+  },
+  {
+   "start": 329.9,
+   "whisper": "board rate for communication protocol with BT serial, 9600 bot rate.",
+   "whistle": "The bod rate for communication protocol with BT serial, 9,600 bod rate.",
+   "diff": 5
+  },
+  {
+   "start": 336.1,
+   "whisper": "And note that for this module 9600 is the standard communication bot rate.",
+   "whistle": "The note that for this module 9600 is the standard communication bought rate.",
+   "diff": 2
+  },
+  {
+   "start": 345.0,
+   "whisper": "Later on you can change this board rate, you can increase it or decrease it.",
+   "whistle": "Later on you can change this bod rate, you can increase it or decrease it.",
+   "diff": 1
+  },
+  {
+   "start": 349.3,
+   "whisper": "However, this is the standard boat rate that's loaded into the module firmware.",
+   "whistle": "However, this is the standard boat rate that slowed it into the module firmware.",
+   "diff": 3
+  },
+  {
+   "start": 355.3,
+   "whisper": "Next, let's learn how to communicate with this device.",
+   "whistle": "Next, let's learn how to communicate with this device.",
+   "diff": 0
+  },
+  {
+   "start": 360.3,
+   "whisper": "The purpose of this code is to test if we can communicate with HC-06",
+   "whistle": "The purpose of this code is to testify and communicate with HC06 by",
+   "diff": 6
+  },
+  {
+   "start": 365.3,
+   "whisper": "by sending the messages through the Arduino serial port and monitor",
+   "whistle": "by sending the messages through the Arduino Cereal port and monitor and",
+   "diff": 2
+  },
+  {
+   "start": 370.3,
+   "whisper": "and by reading the response of HC-06.",
+   "whistle": "And by reading the response of HC06,",
+   "diff": 2
+  },
+  {
+   "start": 373.3,
+   "whisper": "And we'll be plotting the response on our Arduino serial monitor.",
+   "whistle": "and we'll be plotting the response on our Arduino serial monitor.",
+   "diff": 0
+  },
+  {
+   "start": 377.3,
+   "whisper": "That is, I will not be using the mobile phone to establish the communication.",
+   "whistle": "That is, I will not be using the mobile phone to establish the communication.",
+   "diff": 0
+  },
+  {
+   "start": 382.3,
+   "whisper": "First, I want to test the communication internally to see if I can send commands from Arduino",
+   "whistle": "First I want to test the communication internally. To see if I can send commands from Arduino,",
+   "diff": 0
+  },
+  {
+   "start": 390.3,
+   "whisper": "and if I can get back the response.",
+   "whistle": "and if I can get back the response. Let's see",
+   "diff": 2
+  },
+  {
+   "start": 394.3,
+   "whisper": "Let's see how this code works.",
+   "whistle": "See how this code works.",
+   "diff": 1
+  },
+  {
+   "start": 396.3,
+   "whisper": "Over here, I'm reading the inputs from my serial monitor.",
+   "whistle": "Over here I'm reading the inputs from my serial monitor.",
+   "diff": 0
+  },
+  {
+   "start": 400.3,
+   "whisper": "That is, I can type a message or a series of characters on my Arduino serial monitor.",
+   "whistle": "That is, I can type a message or a series of characters on my ordino serial monitor.",
+   "diff": 1
+  },
+  {
+   "start": 406.3,
+   "whisper": "This piece of code will read the message character by character and it will send the message character by character to my device.",
+   "whistle": "This piece of code will read the message character by character, and it will send the message character by character to my device.",
+   "diff": 0
+  },
+  {
+   "start": 417.3,
+   "whisper": "Consequently, I need to use the function .write.",
+   "whistle": "Consequently I need to use the function.write.",
+   "diff": 0
+  },
+  {
+   "start": 422.3,
+   "whisper": "Then the Bluetooth device will interpret the message and if the message makes sense, it will send a reply.",
+   "whistle": "Then the Bluetooth device will interpret the message, and if the message makes sense it will send a reply.",
+   "diff": 0
+  },
+  {
+   "start": 430.3,
+   "whisper": "And over here I read the reply from my device and I plug.",
+   "whistle": "And over here I read the reply from my device.",
+   "diff": 3
+  },
+  {
+   "start": 435.3,
+   "whisper": "And I applaud the reply to my serial monitor such that I can show it on the screen.",
+   "whistle": "And I plod the reply to my serial monitor, such that I can show it on the screen.",
+   "diff": 1
+  },
+  {
+   "start": 442.4,
+   "whisper": "Next, let's test this code.",
+   "whistle": "Next, let's dazzle this coat.",
+   "diff": 2
+  },
+  {
+   "start": 444.9,
+   "whisper": "First, we need to upload the code.",
+   "whistle": "First we need to upload the code.",
+   "diff": 0
+  },
+  {
+   "start": 451.5,
+   "whisper": "Then we need to open the serial monitor.",
+   "whistle": "Then we need to open the serial monitor.",
+   "diff": 0
+  },
+  {
+   "start": 455.5,
+   "whisper": "Here it is.",
+   "whistle": "Here it is.",
+   "diff": 0
+  },
+  {
+   "start": 456.6,
+   "whisper": "And obviously, nothing happens.",
+   "whistle": "And obviously nothing happens.",
+   "diff": 0
+  },
+  {
+   "start": 460.6,
+   "whisper": "Nothing happens because there is no message.",
+   "whistle": "None it happens because there is no message.",
+   "diff": 2
+  },
+  {
+   "start": 463.7,
+   "whisper": "We need to create a message.",
+   "whistle": "We need to create a message.",
+   "diff": 0
+  },
+  {
+   "start": 465.1,
+   "whisper": "And we will create a standard message, and this message is,",
+   "whistle": "and we will create a standard message and this message is",
+   "diff": 0
+  },
+  {
+   "start": 469.5,
+   "whisper": "A T. And let's press enter and let's see what happens.",
+   "whistle": "A. T. And let's press enter and let's see what happens.",
+   "diff": 0
+  },
+  {
+   "start": 474.3,
+   "whisper": "Aha, the response is okay. So congratulations, you establish a link with your device.",
+   "whistle": "Aha, the response is, OK, so congratulations, you establish a link with your device.",
+   "diff": 1
+  },
+  {
+   "start": 482.8,
+   "whisper": "We got a reply from device, okay. Let's check the firmware version.",
+   "whistle": "Begat the reply from device OK. Let's check the firmware version.",
+   "diff": 4
+  },
+  {
+   "start": 488.2,
+   "whisper": "We can do that by typing AT plus capital version.",
+   "whistle": "We can do that by typing AT plus capital version.",
+   "diff": 0
+  },
+  {
+   "start": 493.2,
+   "whisper": "So let's see the response. The response is Linvore version 1.",
+   "whistle": "So let's see the response. The response is line 4 version 1.8.",
+   "diff": 3
+  },
+  {
+   "start": 499.5,
+   "whisper": "8. Perfect. So we can see the version of our firmware. Over here we can also set the bod rate,",
+   "whistle": "eight perfect so we can see the version of our firmware over here we can also set the bod rate we can",
+   "diff": 3
+  },
+  {
+   "start": 506.7,
+   "whisper": "we can change the wireless pin, we can do other things such as change the name of the device,",
+   "whistle": "we can change the vital spin, we can do other things such as change the name of the device.",
+   "diff": 2
+  },
+  {
+   "start": 512.8,
+   "whisper": "etc. However, since this is just an introductory video, we will not cover all these options. For the",
+   "whistle": "etc. However, since this is just an introductionary video, we will not cover all these options.",
+   "diff": 3
+  },
+  {
+   "start": 519.1,
+   "whisper": "time being, it's very important to learn how to test the connection and in our case the connection",
+   "whistle": "The time being it's very important to learn how to test the connection and in our case the connection works.",
+   "diff": 2
+  },
+  {
+   "start": 525.0,
+   "whisper": "works perfectly. Next, let's explain the code for communication",
+   "whistle": "birks perfectly. Next, let's explain the code for communicating",
+   "diff": 2
+  },
+  {
+   "start": 530.8,
+   "whisper": "between a cell phone and our Arduino.",
+   "whistle": "between a cell phone and an art or dream.",
+   "diff": 4
+  },
+  {
+   "start": 533.8,
+   "whisper": "First of all, we need to include the library.",
+   "whistle": "First of all, we need to include the library.",
+   "diff": 0
+  },
+  {
+   "start": 536.8,
+   "whisper": "Then we need to define the pins.",
+   "whistle": "Then we need to define the pence.",
+   "diff": 1
+  },
+  {
+   "start": 539.8,
+   "whisper": "After that, we create the BT serial object",
+   "whistle": "After that we create the Beatty Cereal.",
+   "diff": 3
+  },
+  {
+   "start": 542.8,
+   "whisper": "and we specify in the constructor TX and RX pins.",
+   "whistle": "object and we specify in the constructor TX and RX pins.",
+   "diff": 1
+  },
+  {
+   "start": 547.8,
+   "whisper": "In this setup function, we specify the bod rates.",
+   "whistle": "In this setup function, we specify the ball.",
+   "diff": 2
+  },
+  {
+   "start": 550.8,
+   "whisper": "We specify the board rate for the serial monitor",
+   "whistle": "bought rates. We specified a bought rate for the serial money.",
+   "diff": 6
+  },
+  {
+   "start": 554.8,
+   "whisper": "and we specify the boat rate for our device.",
+   "whistle": "monitor and we specified the bold rate for our device.",
+   "diff": 3
+  },
+  {
+   "start": 558.8,
+   "whisper": "Over here, we define the board rate for our device.",
+   "whistle": "Over here.",
+   "diff": 8
+  },
+  {
+   "start": 559.8,
+   "whisper": "Here we define three strings and two characters that will be used to receive, interpret and",
+   "whistle": "we define three strings and two characters that will be used to receive interpret and say",
+   "diff": 2
+  },
+  {
+   "start": 566.9,
+   "whisper": "send back the messages to our cell phone.",
+   "whistle": "send back the messages to our cell phone.",
+   "diff": 0
+  },
+  {
+   "start": 572.1,
+   "whisper": "So what is happening over here?",
+   "whistle": "So what is happening over here?",
+   "diff": 0
+  },
+  {
+   "start": 574.6,
+   "whisper": "This loop is running, running, running and running.",
+   "whistle": "This loop is running, running and running.",
+   "diff": 1
+  },
+  {
+   "start": 578.0,
+   "whisper": "Then this wild loop will not be activated unless there is a message that's being sent from",
+   "whistle": "This wild loop will not be activated unless there is a message that's being sent from our",
+   "diff": 2
+  },
+  {
+   "start": 586.1,
+   "whisper": "our phone to our device.",
+   "whistle": "our phone to our device.",
+   "diff": 0
+  },
+  {
+   "start": 589.1,
+   "whisper": "That is, if there is no message, then this part over here, that is this function, will",
+   "whistle": "That is, if there is no message, then this part over here that is this function will require.",
+   "diff": 1
+  },
+  {
+   "start": 594.7,
+   "whisper": "return zero and the while loop will not be executed.",
+   "whistle": "return zero and the wild loop will not be executed.",
+   "diff": 1
+  },
+  {
+   "start": 599.7,
+   "whisper": "Once there is a message, and once this message is received by our device, then this",
+   "whistle": "there is a message and once this message is received by our device then this",
+   "diff": 1
+  },
+  {
+   "start": 606.1,
+   "whisper": "function will return one.",
+   "whistle": "function will return one.",
+   "diff": 0
+  },
+  {
+   "start": 608.9,
+   "whisper": "And we step.",
+   "whistle": "week step.",
+   "diff": 2
+  },
+  {
+   "start": 610.9,
+   "whisper": "The message consists of a series of characters, and we read the first character, and",
+   "whistle": "The message consists of a series of characters and we read the first character and we",
+   "diff": 1
+  },
+  {
+   "start": 616.5,
+   "whisper": "we store it.",
+   "whistle": "Can we store it?",
+   "diff": 1
+  },
+  {
+   "start": 618.9,
+   "whisper": "this variable received character. Then note over here that we define the string total",
+   "whistle": "this variable received character. Then, not over here that we define the stream total met",
+   "diff": 3
+  },
+  {
+   "start": 625.7,
+   "whisper": "message and we initialize it as an empty string. Then we add this character to this",
+   "whistle": "message and we initialize it as an empty string then we add this character to this",
+   "diff": 0
+  },
+  {
+   "start": 632.1,
+   "whisper": "string. The string can be seen as a buffer or as an array of characters and we add",
+   "whistle": "string. The string can be seen as a buffer or as an array of characters and we add the",
+   "diff": 1
+  },
+  {
+   "start": 638.1,
+   "whisper": "the first character. Now we test if our character is equal to the end of message",
+   "whistle": "the first character. Now, we test if our character is equal to the end of message",
+   "diff": 0
+  },
+  {
+   "start": 644.6,
+   "whisper": "character and end of message character is this pound key given over here.",
+   "whistle": "character and end of message character is this pound key given over here if it",
+   "diff": 2
+  },
+  {
+   "start": 650.5,
+   "whisper": "If it's not, then okay, do nothing.",
+   "whistle": "If it's not, then, okay, do nothing.",
+   "diff": 0
+  },
+  {
+   "start": 654.3,
+   "whisper": "Do not execute this part, but go again over here and see if the serial is still available,",
+   "whistle": "Do not execute this part, but go again over here and see if the serial is still available then.",
+   "diff": 1
+  },
+  {
+   "start": 662.5,
+   "whisper": "then read the next character.",
+   "whistle": "and read the next character.",
+   "diff": 1
+  },
+  {
+   "start": 664.9,
+   "whisper": "Then again, add this character to our total message string and check if that received",
+   "whistle": "again add this character to our total message string and check if did that receive",
+   "diff": 3
+  },
+  {
+   "start": 673.6,
+   "whisper": "character is actually a pound key. If it is a pound key, then proceed. Create this print message",
+   "whistle": "character is actually punky if it is a punky then proceed create this print message",
+   "diff": 5
+  },
+  {
+   "start": 682.4,
+   "whisper": "character that is assigned a value from total message to print message and set total message to an",
+   "whistle": "character that is assigned a value from total message to print message and send set total message to an M",
+   "diff": 2
+  },
+  {
+   "start": 691.5,
+   "whisper": "empty string since we want to reset the string. Then print the message to our serial port",
+   "whistle": "Then print the message to our cereal port.",
+   "diff": 10
+  },
+  {
+   "start": 698.3,
+   "whisper": "and create this string, send back message, and simply say, Arduino sends back the message we receive.",
+   "whistle": "And create this string, send back message, and simply say, \"Arduino sends back,\" the message we receive.",
+   "diff": 0
+  },
+  {
+   "start": 709.0,
+   "whisper": "And with this function, BTSereal.print, we send back message to our cell phone.",
+   "whistle": "And with this function, pt serial.print, we send back message to our cell phone.",
+   "diff": 2
+  },
+  {
+   "start": 716.2,
+   "whisper": "That's it.",
+   "whistle": "That's it.",
+   "diff": 0
+  },
+  {
+   "start": 717.4,
+   "whisper": "The code is relatively simple and it works perfectly.",
+   "whistle": "The code is relatively simple and it works perfectly.",
+   "diff": 0
+  },
+  {
+   "start": 723.5,
+   "whisper": "Next, let's learn how to download the app that will be used to send messages from our phone",
+   "whistle": "Next, let's learn how to download the app that will be used to send messages from our phone.",
+   "diff": 0
+  },
+  {
+   "start": 729.4,
+   "whisper": "to our Arduino by using a Bluetooth connection.",
+   "whistle": "to our Duino by using Bluetooth connection.",
+   "diff": 2
+  },
+  {
+   "start": 733.5,
+   "whisper": "Open Google Play Store and you need to search for Serial Bluetooth Terminal.",
+   "whistle": "Open Google Play Store and you need to search for serial Bluetooth terminals.",
+   "diff": 1
+  },
+  {
+   "start": 739.6,
+   "whisper": "Serial Bluetooth Terminal.",
+   "whistle": "Zashiron blew to terminal.",
+   "diff": 3
+  },
+  {
+   "start": 744.4,
+   "whisper": "Here is the app.",
+   "whistle": "Here is the app.",
+   "diff": 0
+  },
+  {
+   "start": 749.0,
+   "whisper": "You need to click on install and the app will be installed.",
+   "whistle": "You need to click on install. And the app will be installed.",
+   "diff": 0
+  },
+  {
+   "start": 757.7,
+   "whisper": "Once you install the app, you need to click on Open to open the app.",
+   "whistle": "Once you install the app, you need to click on Open to open the app.",
+   "diff": 0
+  },
+  {
+   "start": 762.8,
+   "whisper": "And here is the app.",
+   "whistle": "And here's the app.",
+   "diff": 2
+  },
+  {
+   "start": 764.2,
+   "whisper": "It's a relatively simple but very useful app.",
+   "whistle": "It's a relatively simple but very useful app.",
+   "diff": 0
+  },
+  {
+   "start": 770.5,
+   "whisper": "Let's learn how to establish the connection.",
+   "whistle": "Let's learn how to establish the connection.",
+   "diff": 0
+  },
+  {
+   "start": 773.4,
+   "whisper": "First, we need to enable Bluetooth connection on our phone.",
+   "whistle": "First, we need to enable Bluetooth connection on our phone.",
+   "diff": 0
+  },
+  {
+   "start": 777.8,
+   "whisper": "For that purpose, we need to click on this button over here.",
+   "whistle": "For that purpose, we need to click on this button over here.",
+   "diff": 0
+  },
+  {
+   "start": 781.4,
+   "whisper": "And you will see a list of available Bluetooth devices.",
+   "whistle": "And you will see a list of available Bluetooth devices.",
+   "diff": 0
+  },
+  {
+   "start": 787.4,
+   "whisper": "Over here, you can see HC-06, and that's our Bluetooth device.",
+   "whistle": "Over here you can see HC06, and that are blue to device.",
+   "diff": 6
+  },
+  {
+   "start": 793.3,
+   "whisper": "Consequently, click on HC-06 and you need to enter the pin.",
+   "whistle": "Consequently click on HC06 and you need to enter the pin.",
+   "diff": 2
+  },
+  {
+   "start": 801.3,
+   "whisper": "The standard pin is 1, 2, 3, 4 and click on OK.",
+   "whistle": "The standard pin is 1, 2, 3, 4, and click on OK.",
+   "diff": 0
+  },
+  {
+   "start": 811.4,
+   "whisper": "Okay, over here you can see the device is paired.",
+   "whistle": "Okay, over here you can see the device is paired.",
+   "diff": 0
+  },
+  {
+   "start": 818.2,
+   "whisper": "Once we do that, let's go back to our app, that is Open Serial Bluetooth Terminal.",
+   "whistle": "Once we do that, let's go back to our app. That is open serial blue to terminal.",
+   "diff": 2
+  },
+  {
+   "start": 823.2,
+   "whisper": "Then you need to click over here and you need to click on devices.",
+   "whistle": "you need to click over here and you need to click on devices.",
+   "diff": 1
+  },
+  {
+   "start": 827.2,
+   "whisper": "And over here you can see HC 06.",
+   "whistle": "And over here you can see H. C. 0.6.",
+   "diff": 4
+  },
+  {
+   "start": 830.9,
+   "whisper": "Consequently, click over here and you can see, wow, so we established the connection to our HC.06.",
+   "whistle": "Consequently, click over here and you can see, wow, so we established the connection to our HC06.",
+   "diff": 2
+  },
+  {
+   "start": 840.4,
+   "whisper": "Perfect.",
+   "whistle": "Perfect.",
+   "diff": 0
+  },
+  {
+   "start": 842.5,
+   "whisper": "Let's test our connection by sending messages.",
+   "whistle": "Let's test our connection by sending messages.",
+   "diff": 0
+  },
+  {
+   "start": 846.6,
+   "whisper": "For example, over here I will type a message, for example, hello.",
+   "whistle": "For example, over here I will type a message, for example, hello.",
+   "diff": 0
+  },
+  {
+   "start": 854.1,
+   "whisper": "And don't forget that you need to add the pound key.",
+   "whistle": "And don't forget that you need to add the pound key.",
+   "diff": 0
+  },
+  {
+   "start": 857.4,
+   "whisper": "to end the message here it is press this button and let's hear reply okay we",
+   "whistle": "Do I end the message? Here it is. Press this button and let's see a reply. Okay, we say",
+   "diff": 5
+  },
+  {
+   "start": 866.5,
+   "whisper": "send hello and Arduino sends back hello perfect let's do another message",
+   "whistle": "sent hello and there doino sends back hello perfect let's do another message",
+   "diff": 3
+  },
+  {
+   "start": 872.8,
+   "whisper": "how are you for example how are you and again press the pound key",
+   "whistle": "\"How are you, for example? How are you?\" And again pressed the pound key.",
+   "diff": 1
+  },
+  {
+   "start": 884.9,
+   "whisper": "okay Arduino sends back how are you perfect the connection",
+   "whistle": "Okay, or do you not send back how are you perfect?\" The connection worked.",
+   "diff": 6
+  },
+  {
+   "start": 890.2,
+   "whisper": "works perfect.",
+   "whistle": "experfect.",
+   "diff": 2
+  },
+  {
+   "start": 892.2,
+   "whisper": "Here is my computer with Arduino Serial Monitor.",
+   "whistle": "Here is my computer with Arduino Cereal Monitor and M.",
+   "diff": 3
+  },
+  {
+   "start": 896.2,
+   "whisper": "And voila, I can see on my serial monitor the messages sent from my phone.",
+   "whistle": "And while I can see on my serial monitor the messages sent from my phone.",
+   "diff": 1
+  },
+  {
+   "start": 901.2,
+   "whisper": "Perfect, the code works perfectly.",
+   "whistle": "Perfect the code works perfectly.",
+   "diff": 0
+  }
+ ]
+}

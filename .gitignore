@@ -6,3 +6,5 @@ voice/.venv/
 /studio/src-tauri/gen
 
 /models/
+/dist/
+.claude/worktrees/

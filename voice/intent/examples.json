@@ -1,0 +1,29 @@
+{
+  "type": [
+    "Dear Sam, thanks for sending the notes over.", "Hi team, quick update on the launch.", "I'll be there around five.",
+    "Let me know if you need anything else.", "The quarterly numbers look better than expected.", "Thanks so much, see you on Friday!",
+    "We should meet next week to discuss the budget.", "Sounds good to me.", "I think we can ship it on Monday.",
+    "Please find the report attached.", "Best regards, Nate.", "Happy birthday! Hope you have a great day.",
+    "The function returns null when the list is empty.", "Can't make it today, sorry.", "Looking forward to hearing from you.",
+    "Meeting notes, action items, follow up with design.", "It was great catching up yesterday.", "I'm running ten minutes late.",
+    "This chapter explains how the engine works.", "Add milk, eggs and bread to the list.", "No worries, take your time.",
+    "Just checking in on the status of the order.", "The results were inconclusive, so we ran the test again.",
+    "Love you, talk soon.", "First, preheat the oven to two hundred degrees.", "Our goal for this quarter is to double signups.",
+    "Could you send me the slides before the meeting?", "Did you get a chance to look at my pull request?",
+    "Are you free for lunch on Thursday?", "What time works for you tomorrow?", "How was your trip to Lisbon?",
+    "Do you want me to bring anything?", "Would Tuesday afternoon work for a call?", "Where should we meet?",
+    "I agree with most of your points, but not the last one.", "Thank you for your patience.", "Let's circle back after the holidays.",
+    "The bug only happens on Windows.", "See the attached invoice for details.", "Okay, perfect, I'll book it."
+  ],
+  "ask": [
+    "what's the weather like today", "open spotify", "turn the volume down a bit", "find the pdf I downloaded yesterday",
+    "how do I take a screenshot on windows", "remind me to call mom at six", "can you summarize this page", "search the web for rust tutorials",
+    "what's my battery at", "make the screen brighter", "lock my computer", "pause the music", "skip this song", "open my downloads folder",
+    "who created the rust language", "what time is it", "read this page to me", "switch to dark mode", "close this window",
+    "open settings", "how much free space do I have", "translate this into french", "what does this error mean",
+    "click the send button", "scroll down", "go to the next tab", "save this file", "set a timer for ten minutes",
+    "what's on my screen", "tell me a joke", "explain what this paragraph says", "mute the sound", "open notepad",
+    "find my resume", "check my wifi", "how far is the moon", "look up the meaning of serendipity", "stop talking",
+    "what did I just say", "can you help me write this email"
+  ]
+}

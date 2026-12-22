@@ -1,10 +1,10 @@
-import { Check, Cpu, Mic, MicOff, Pause, Play, ArrowUp, X, Wrench } from "lucide-react";
+import { Check, Cpu, Keyboard, X, Wrench } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { VoiceOrb, type OrbState } from "./orb";
-import { setMode, voiceAgain, answerConfirm, closeVoice, micLevel, openVoice, sendNow, setMuted, stopSpeaking, useVoice, voiceBands, type VoicePhase, getVoice } from "./store";
+import { voiceAgain, answerConfirm, closeVoice, openVoice, sendNow, setMuted, stopSpeaking, useVoice, voiceBands, type VoicePhase, getVoice } from "./store";
 import "./voice.css";
 
 const LABEL: Record<VoicePhase, string> = {
@@ -22,7 +22,7 @@ const STEP: Record<string, string> = {
 };
 
 const inTauri = "__TAURI_INTERNALS__" in window;
-const orbSize = () => Math.round(Math.max(120, Math.min(170, window.innerHeight * 0.35)));
+const orbSize = () => Math.round(Math.max(140, Math.min(240, window.innerHeight * 0.45, window.innerWidth * 0.6)));
 const tail = (s: string, n: number) => (s.length > n ? "…" + s.slice(s.length - n).replace(/^\S*\s/, "") : s);
 
 /** Voice mode, its own floating window (like the drag-to-read selector): where it is, the orb following the
@@ -33,21 +33,19 @@ export function VoiceWidget() {
 
 export function VoiceOverlay({ onClose, widget = false }: { onClose: () => void; widget?: boolean }) {
   const v = useVoice();
-  const [meter, setMeter] = useState(0);
-  const [orb, setOrb] = useState(orbSize);
+    const [orb, setOrb] = useState(orbSize);
   const close = () => { closeVoice(); onClose(); };
 
   useEffect(() => {
     void openVoice();
     const fit = () => setOrb(orbSize());
-    const t = window.setInterval(() => setMeter(micLevel()), 100);
     // Back from Windows Settings with the microphone allowed: try again.
     const retry = () => { if (/Microphone|microphone/.test(getVoice().error)) void openVoice(); };
     window.addEventListener("resize", fit);
     window.addEventListener("focus", retry);
     // Opened again while already open (hotkey pressed twice): listen again from the start.
     const again = inTauri ? listen<{ mode: "smart" | "talk" | "dictate"; ask: string }>("voice_again", ({ payload }) => voiceAgain(payload)) : null;
-    return () => { again?.then((f) => f()); closeVoice(); window.clearInterval(t); window.removeEventListener("resize", fit); window.removeEventListener("focus", retry); };
+    return () => { again?.then((f) => f()); closeVoice(); window.removeEventListener("resize", fit); window.removeEventListener("focus", retry); };
   }, []);
 
   const primary = () => {
@@ -69,17 +67,17 @@ export function VoiceOverlay({ onClose, widget = false }: { onClose: () => void;
 
   const paused = v.muted && v.phase !== "speaking";
   const phase: VoicePhase = paused ? "off" : v.phase;
-  const ready = v.phase !== "off" && v.phase !== "starting";
 
   return (
     <div className={`vo vo-${phase}${widget ? " vo-widget" : ""}`} onMouseDown={(e) => { if (!widget && e.target === e.currentTarget) close(); }}>
       <div className="vo-card" role="dialog" aria-modal="true" aria-label="Voice mode" data-tauri-drag-region={widget || undefined}>
         <div className="vo-corner">
-          <div className="vo-modes" role="tablist" aria-label="Voice mode">
-            <button role="tab" aria-selected={v.mode === "smart"} onClick={() => setMode("smart")}>Smart</button>
-            <button role="tab" aria-selected={v.mode === "talk"} onClick={() => setMode("talk")}>Talk</button>
-            <button role="tab" aria-selected={v.mode === "dictate"} onClick={() => setMode("dictate")}>Dictate</button>
-          </div>
+          {/* Where your words go is shown on the target window itself (an outline); here, only a short hint. */}
+          {v.editable && v.target ? (
+            <span className={`vo-chip vo-target${v.went === "typed" ? " on" : ""}`} title={`Dictation types into ${v.target}`}>
+              <Keyboard className="size-3" /> {v.target}
+            </span>
+          ) : <span />}
           <button type="button" className="vo-x" aria-label="Leave voice mode" title="Leave voice mode (Esc)" onClick={close}>
             <X className="size-4" />
           </button>
@@ -87,29 +85,18 @@ export function VoiceOverlay({ onClose, widget = false }: { onClose: () => void;
 
         <span className="vo-status" aria-live="polite" data-tauri-drag-region={widget || undefined}>
           <span className="vo-dot" />
-          {paused ? "Paused" : (v.phase === "listening" || v.phase === "hearing")
-            ? (v.mode === "dictate" ? "Dictating" : "Listening")
-            : LABEL[v.phase]}
-          {v.device && v.mode !== "dictate" && <span className="vo-chip ml-1"><Cpu className="size-3" /> {v.device.toUpperCase()}</span>}
+          {paused ? "Paused" : v.muted ? "Muted" : v.went === "typed" && v.phase === "listening" ? "Typed · listening" : LABEL[v.phase]}
+          {v.device && v.went !== "typed" && <span className="vo-chip ml-1"><Cpu className="size-3" /> {v.device.toUpperCase()}</span>}
         </span>
 
-        <VoiceOrb state={paused ? "idle" : ORB[v.phase]} levels={voiceBands} size={orb} />
+        {/* The orb sits in the exact centre; words appear under it only when there's something to say. */}
+        <div className="vo-stage" data-tauri-drag-region={widget || undefined}>
+          <VoiceOrb state={paused ? "idle" : ORB[v.phase]} levels={voiceBands} size={orb} />
+        </div>
 
-        <div className="vo-captions">
+        <div className="vo-captions" style={{ top: `calc(50% + ${orb / 2 + 18}px)` }}>
           {v.heard && <p className="vo-heard">{tail(v.heard, 160)}</p>}
-          {v.saying ? (
-            <p className="vo-saying">{tail(v.saying.replace(/\*\*/g, ""), 280)}</p>
-          ) : (
-            v.phase === "listening" && !paused && !v.heard && (
-              <p className="vo-heard">
-                {v.mode === "dictate"
-                  ? "Talk, and it's typed where your cursor is. Say “new line”, “delete that” or “talk to me”."
-                  : v.mode === "talk"
-                  ? "Say something. Aether answers when you pause. Say “take dictation” to type instead."
-                  : "Talk with Aether, or dictate into your active app. Intelligently switches as you speak."}
-              </p>
-            )
-          )}
+          {v.saying && <p className="vo-saying">{tail(v.saying.replace(/\*\*/g, ""), 220)}</p>}
           {v.steps.length > 0 && (
             <div className="vo-steps">
               {v.steps.map((s, i) => (
@@ -123,24 +110,9 @@ export function VoiceOverlay({ onClose, widget = false }: { onClose: () => void;
               <Button size="sm" variant="outline" onClick={() => answerConfirm(false)}>No</Button>
             </div>
           )}
+          {v.error && <p role="alert" className="vo-err">{v.error}</p>}
+          {!v.error && v.room && <p className="vo-err" style={{ opacity: 0.85 }}>{v.room}</p>}
         </div>
-        {v.error && <p role="alert" className="vo-err">{v.error}</p>}
-
-        <span aria-hidden className="vo-meter"><i style={{ width: `${paused ? 0 : Math.min(100, meter * 140)}%` }} /></span>
-
-        <div className="vo-controls">
-          <button type="button" className="vo-btn" onClick={() => setMuted(!v.muted)} disabled={!ready}
-            aria-label={v.muted ? "Unmute microphone" : "Mute microphone"} aria-pressed={v.muted}>
-            {v.muted ? <MicOff className="size-5" /> : <Mic className="size-5" />}
-          </button>
-          <button type="button" className="vo-main" onClick={primary} disabled={!ready}
-            aria-label={v.phase === "speaking" ? "Stop speaking" : v.phase === "hearing" ? "Send now" : paused ? "Resume listening" : "Pause listening"}>
-            {v.phase === "speaking" ? <span className="vo-sq" /> : v.phase === "hearing" ? <ArrowUp className="size-7" />
-              : paused ? <Play className="size-6" /> : <Pause className="size-6" />}
-          </button>
-          <button type="button" className="vo-btn" onClick={close} aria-label="End voice mode"><X className="size-5" /></button>
-        </div>
-        <span className="vo-hint">Space to {v.phase === "speaking" ? "interrupt" : "pause"} · Enter to send now · Esc to leave</span>
       </div>
     </div>
   );

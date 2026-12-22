@@ -186,9 +186,17 @@ class Marker(_Overlay):
     def __init__(self):
         self.target = 0
         self.label = "Aether types here"
+        self.caption = ""      # live words while you dictate, shown in a pill at the bottom of the window
         self.on = False
         self.font = _font(12)
+        self.cfont = _font(15)
         super().__init__(alpha=235)
+
+    def live(self, text: str) -> None:
+        """Shows what you're saying as you say it (empty hides it)."""
+        if text != self.caption:
+            self.caption = text
+            self.poke()
 
     def show(self, hwnd: int, label: str = "") -> None:
         self.target, self.on = hwnd, bool(hwnd)
@@ -222,6 +230,28 @@ class Marker(_Overlay):
         gdi32.SetTextColor(hdc, 0x00140F0F)
         rc = wintypes.RECT(x, 1, x + tw, top + 1)
         user32.DrawTextW(hdc, self.label, -1, ctypes.byref(rc), 0x1 | 0x4 | 0x20)  # centre, vcentre, single line
+        gdi32.SelectObject(hdc, old)
+        if self.caption:
+            self._paint_caption(hdc, w, h)
+
+    def _paint_caption(self, hdc, w: int, h: int) -> None:
+        text, limit = self.caption, int(w * 0.7)
+        old = gdi32.SelectObject(hdc, self.cfont)
+        while " " in text and _text_width(hdc, self.cfont, "… " + text) + 36 > limit:
+            text = text.split(" ", 1)[1]  # drop the oldest word, keep the newest
+        if text != self.caption:
+            text = "… " + text.lstrip()
+        tw = _text_width(hdc, self.cfont, text) + 36
+        ph = 38
+        x, y = (w - tw) // 2, h - ph - 24
+        if y < self.TAG_H + 20:
+            gdi32.SelectObject(hdc, old)
+            return
+        _round(hdc, x, y, x + tw, y + ph, 18, 0x00261C1A)
+        gdi32.SetBkMode(hdc, 1)
+        gdi32.SetTextColor(hdc, 0x00F5EEEC)
+        rc = wintypes.RECT(x, y, x + tw, y + ph)
+        user32.DrawTextW(hdc, text, -1, ctypes.byref(rc), 0x1 | 0x4 | 0x20)
         gdi32.SelectObject(hdc, old)
 
 

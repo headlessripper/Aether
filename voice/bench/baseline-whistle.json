@@ -1,0 +1,35 @@
+{
+  "engine": "whistle",
+  "results": {
+    "clean/fixed": {
+      "wer": 5.88,
+      "names": 81.0,
+      "ms_per_item": 79
+    },
+    "clean/raw": {
+      "wer": 8.68,
+      "names": 42.9,
+      "ms_per_item": 79
+    },
+    "fast1.25/fixed": {
+      "wer": 10.61,
+      "names": 61.5,
+      "ms_per_item": 72
+    },
+    "fast1.25/raw": {
+      "wer": 12.29,
+      "names": 38.5,
+      "ms_per_item": 72
+    },
+    "noisy10dB/fixed": {
+      "wer": 4.76,
+      "names": 90.5,
+      "ms_per_item": 79
+    },
+    "noisy10dB/raw": {
+      "wer": 8.4,
+      "names": 42.9,
+      "ms_per_item": 79
+    }
+  }
+}

@@ -43,9 +43,8 @@ LLAMA_CUDA = {
               "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"}],
 }
 
-# Optional: the voice on an NVIDIA GPU (Studio > Performance). onnxruntime's CUDA 13 build and the
-# five cuDNN libraries Kokoro needs (measured: the rest of cuDNN, cuFFT, cuRAND and NVRTC aren't
-# used); the CUDA runtime and cuBLAS come from llama.cpp-cuda above. About 565 MB to download,
+# Optional: the voice on an NVIDIA GPU (Studio > Performance). onnxruntime's CUDA 13 build and
+# cuDNN (cuFFT, cuRAND and NVRTC aren't used); the CUDA runtime and cuBLAS come from llama.cpp-cuda above. About 565 MB to download,
 # 440 MB on disk. Only with the CUDA 13 build (driver 580 or newer).
 PYPI = "https://files.pythonhosted.org/packages/"
 VOICE_GPU = [
@@ -55,8 +54,33 @@ VOICE_GPU = [
     {"name": "nvidia_cudnn_cu13-9.29.0.40-py3-none-win_amd64.whl", "dir": "voice-gpu", "size": 408467699,
      "url": PYPI + "72/1f/be49a32a69014d8fb1d11542928deb9bb23c187c8164a3b4d091d33986a4/nvidia_cudnn_cu13-9.29.0.40-py3-none-win_amd64.whl",
      "sha256": "62d58751d449331dd064c94935a8c89b39c8812b27c10b793e1c457f7a87b0c5", "flat_to": "cudnn",
-     "take": ["cudnn64_9.dll", "cudnn_adv64_9.dll", "cudnn_cnn64_9.dll", "cudnn_graph64_9.dll", "cudnn_ops64_9.dll"]},
+     # All of cuDNN's DLLs: on Turing GPUs (T1200) cuDNN's frontend also loads the runtime-compiled
+     # and precompiled engines, and without them Kokoro silently falls back to the CPU.
+     "take": "*.dll"},
 ]
+
+
+# Act mode's eyes: Qwen2.5-VL-3B (screens, UI text, and boxes around what it's asked to find) in the
+# llama.cpp CUDA build's multimodal server. 2.8 GB.
+HF_VL = "https://huggingface.co/ggml-org/Qwen2.5-VL-3B-Instruct-GGUF/resolve/main/"
+VISION = [
+    {"name": "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf", "dir": "vision", "size": 1929901056, "url": HF_VL + "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf",
+     "sha256": "d02fe9b69ad8cadbbd228e387667af66612c44bed29ffc8eb1e7caf9ac486c12"},
+    {"name": "mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf", "dir": "vision", "size": 844757728, "url": HF_VL + "mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf",
+     "sha256": "980c9b2f78c04e6cff93d277ada09e768394f112d75db3b4e9dea8a69f9fb904"},
+]
+
+
+def setup_vision(root: Path) -> None:
+    prog = Progress(LOCAL / "setup.json", sum(i["size"] for i in VISION))
+    try:
+        for item in VISION:
+            download(item, root / item["dir"], prog)
+        (root / "vision" / ".ready").write_text(json.dumps({"model": VISION[0]["name"], "at": time.time()}))
+        prog.update("Ready", final=True)
+    except Exception as e:
+        prog.update("Setup stopped", error=str(e))
+        raise
 
 
 def unpack_wheel(path: Path, dest: Path, item: dict) -> None:
@@ -68,7 +92,8 @@ def unpack_wheel(path: Path, dest: Path, item: dict) -> None:
                 continue
             if "flat_to" in item:
                 base = name.rsplit("/", 1)[-1]
-                if base in item["take"]:
+                # "*.dll": all of them. cuDNN loads its engines on demand, and which ones depends on the GPU.
+                if base in item["take"] or (item["take"] == "*.dll" and base.lower().endswith(".dll")):
                     out = dest / item["flat_to"] / base
                     out.parent.mkdir(parents=True, exist_ok=True)
                     out.write_bytes(z.read(m))
@@ -239,5 +264,7 @@ if __name__ == "__main__":
     target = Path(sys.argv[sys.argv.index("--dir") + 1]) if "--dir" in sys.argv else models_dir()
     if "--voice-gpu" in sys.argv:
         setup_voice_gpu(target)
+    elif "--vision" in sys.argv:
+        setup_vision(target)
     else:
         setup(target, with_gpu="--no-gpu" not in sys.argv)

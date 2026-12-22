@@ -1,12 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { ArrowUp, AudioLines, Check, Cpu, Download, FileText, Globe, Loader2, RotateCcw, Settings2, Sparkles, Volume2, Wrench, Zap } from "lucide-react";
+import { ArrowUp, AudioLines, Check, Cpu, Download, FileText, Globe, Loader2, Play, RotateCcw, Settings2, Sparkles, Square, Volume2, VolumeX, Wrench, Zap } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Mark } from "@/components/mark";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { useSettings } from "@/lib/aether";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
@@ -99,6 +100,9 @@ function AssistantPageInner({ startVoice = false }: { startVoice?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [setup, setSetup] = useState<Setup>({ ready: true, progress: null });
   const [model, setModel] = useState<string>("");
+  const [speaking, setSpeaking] = useState("");
+  const { settings, update } = useSettings();
+  const speakAnswers = settings?.speak_answers !== false;
   const end = useRef<HTMLDivElement>(null);
 
   // Safety timer against stuck busy state
@@ -120,15 +124,22 @@ function AssistantPageInner({ startVoice = false }: { startVoice?: boolean }) {
     const un = listen<Record<string, any>>("brain", ({ payload: e }) => {
       if (!e || typeof e !== "object") return;
       if (e.ev === "history") {
-        const hist = Array.isArray(e.turns) ? e.turns : [];
-        setTurns(
-          hist.map((t: any) => ({
-            role: t.role === "user" ? "user" : "assistant",
-            text: typeof t.text === "string" ? t.text : String(t.text ?? ""),
-            by: t.meta?.by,
-            steps: [],
-          }))
-        );
+        const hist: Turn[] = (Array.isArray(e.turns) ? e.turns : []).map((t: any) => ({
+          role: t.role === "user" ? "user" : "assistant",
+          text: typeof t.text === "string" ? t.text : String(t.text ?? ""),
+          by: t.meta?.by,
+          steps: [],
+        }));
+        // History can arrive while a question is in flight (the assistant takes ~10 s to start, and voice
+        // turns refresh it): keep the question being answered instead of wiping it, which left the chat blank.
+        setTurns((ts) => {
+          const p = findLastPendingIndex(ts);
+          if (p === -1) return hist;
+          const q = p > 0 && ts[p - 1].role === "user" ? p - 1 : p;
+          const asked = ts[q].role === "user" ? ts[q].text : "";
+          const already = asked && hist.length && hist[hist.length - 1].role === "user" && hist[hist.length - 1].text === asked;
+          return [...(already ? hist.slice(0, -1) : hist), ...ts.slice(q)];
+        });
       } else if (e.ev === "tool") {
         setTurns((ts) => {
           const idx = findLastPendingIndex(ts);
@@ -153,6 +164,8 @@ function AssistantPageInner({ startVoice = false }: { startVoice?: boolean }) {
           if (idx === -1) return ts;
           return ts.map((t, i) => (i === idx ? { ...t, by: String(e.by ?? "") } : t));
         });
+      } else if (e.ev === "speaking") {
+        setSpeaking((cur) => (e.on ? String(e.id ?? "x") : cur === String(e.id ?? "") ? "" : cur));
       } else if (e.ev === "model") {
         setModel(e.device === "unloaded" ? "" : String(e.device ?? ""));
       } else if ((e.ev === "answer" || e.ev === "error") && String(e.id ?? "").startsWith("v")) {
@@ -193,7 +206,8 @@ function AssistantPageInner({ startVoice = false }: { startVoice?: boolean }) {
     };
   }, []);
 
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [turns]);
+  // Braces matter: newer WebView2 returns a Promise from scrollIntoView, and React would call it as a cleanup.
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns]);
 
   const ask = (q: string) => {
     const question = q.trim();
@@ -223,6 +237,16 @@ function AssistantPageInner({ startVoice = false }: { startVoice?: boolean }) {
             <span className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11.5px] text-muted-foreground">
               <Cpu className="size-3" /> {model.toUpperCase()}
             </span>
+          )}
+          {speaking ? (
+            <Button variant="outline" size="sm" onClick={() => { void send({ op: "stop_speaking" }); setSpeaking(""); }}>
+              <Square className="size-3 fill-current" /> Stop
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" title={speakAnswers ? "Answers are read aloud. Click to stop that." : "Answers are shown only. Click to read them aloud too."}
+              onClick={() => update({ speak_answers: !speakAnswers })}>
+              {speakAnswers ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />} {speakAnswers ? "Speaking" : "Muted"}
+            </Button>
           )}
           <Button variant="outline" size="sm" onClick={() => setVoice(true)}>
             <AudioLines className="size-3.5" /> Voice
@@ -290,6 +314,10 @@ function AssistantPageInner({ startVoice = false }: { startVoice?: boolean }) {
                       {t.by === "needle" ? "Instant" : "Reasoned"}
                       {t.ms ? ` · ${(t.ms / 1000).toFixed(1)} s` : ""}
                       {t.device ? ` · ${t.device.toUpperCase()}` : ""}
+                      <button className="ml-1 rounded p-0.5 hover:bg-accent hover:text-foreground" title="Read this answer aloud"
+                        onClick={() => void send({ op: "speak", id: `p${Date.now()}`, text: t.text })}>
+                        <Play className="size-3" />
+                      </button>
                     </div>
                   )}
                 </div>

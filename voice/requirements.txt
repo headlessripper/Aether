@@ -1,0 +1,14 @@
+# Aether's voice and assistant environment (voice/.venv, Python 3.11).
+# OpenVox is NOT listed: its source lives in voice/openvox (see voice/openvox/VENDORED.md).
+numpy>=1.24
+platformdirs==4.15.1
+sounddevice==0.5.6
+kokoro-onnx==0.6.1          # TTS (OpenVox tts backend); brings onnxruntime (CPU)
+pysilero-vad==3.4.1         # speech detection
+livekit==1.3.0              # WebRTC AEC3 echo cancellation, noise suppression, AGC (local only)
+cactus-compute==4.3.1       # Needle 3 (router + voice intent), Whistle (speech to text)
+pywin32==312
+comtypes                    # UI Automation for selected text and Act skills
+pycaw==20260927             # volume
+pypdf==7.4.1                # reading PDFs
+websocket-client==1.9.2     # the assistant's private browser (CDP)

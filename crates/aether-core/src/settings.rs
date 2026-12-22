@@ -27,6 +27,10 @@ pub struct Settings {
     /// Listen for "Hey Aether" in the background (opens voice mode). Off by default: it keeps
     /// the microphone open, and Windows shows that it's in use.
     pub listen_wake: bool,
+    /// Settings the core doesn't use itself (Studio's and the assistant's: web access, agent
+    /// permissions, ...). Kept as they are, so saving here never drops them.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
     /// Snap a dragged box to whole lines.
     pub snap_to_lines: bool,
     /// "auto", "cpu" or "gpu".
@@ -71,6 +75,7 @@ impl Default for Settings {
             hotkey_voice: "Ctrl+Alt+Space".into(),
             hotkey_dictate: "Ctrl+Alt+D".into(),
             listen_wake: false,
+            extra: serde_json::Map::new(),
             snap_to_lines: true,
             triple_click: true,
             stop_by_voice: false,
@@ -197,5 +202,20 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{"speed": 1.2}"#).unwrap();
         assert_eq!(s.speed, 1.2);
         assert_eq!(s.voice, "af_heart");
+    }
+}
+
+#[cfg(test)]
+mod keep_unknown_tests {
+    use super::Settings;
+
+    #[test]
+    fn saving_keeps_settings_the_core_does_not_know() {
+        let text = r#"{"voice":"af_bella","allow_web":false,"agent_scopes":{"act":"ask"}}"#;
+        let s: Settings = serde_json::from_str(text).unwrap();
+        assert_eq!(s.voice, "af_bella");
+        let back: serde_json::Value = serde_json::to_value(&s).unwrap();
+        assert_eq!(back["allow_web"], serde_json::json!(false));
+        assert_eq!(back["agent_scopes"]["act"], "ask");
     }
 }

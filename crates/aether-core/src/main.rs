@@ -1,6 +1,7 @@
 //! Aether core: the small resident process. See docs/ARCHITECTURE.md.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+mod alerts;
 mod app;
 mod capture;
 mod cli;
@@ -14,6 +15,7 @@ mod speech;
 mod startup;
 mod tray;
 mod ui;
+mod update;
 
 use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError, LPARAM, WPARAM};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
@@ -25,7 +27,7 @@ use windows::core::w;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let cli_mode = args.get(1).map(|a| a.starts_with("--") && a != "--background").unwrap_or(false);
+    let cli_mode = args.get(1).map(|a| a.starts_with("--") && a != "--background" && a != "--after-update").unwrap_or(false);
     if cli_mode {
         unsafe {
             // A GUI-subsystem exe has no console; borrow the parent's unless output is redirected.
@@ -45,8 +47,21 @@ fn main() {
         std::process::exit(cli::run(&args));
     }
 
-    // One Aether per user session. A second launch asks the first to show its menu.
-    let _mutex = unsafe { CreateMutexW(None, true, w!("Local\\Zashiron.Aether.Core")) };
+    // One Aether per user session. A second launch asks the first to show its menu. Started by an
+    // update, wait (up to 20 s) for the old core to finish quitting instead.
+    let after_update = args.iter().any(|a| a == "--after-update");
+    let mut _mutex = unsafe { CreateMutexW(None, true, w!("Local\\Zashiron.Aether.Core")) };
+    let mut waited = 0;
+    while after_update && unsafe { GetLastError() } == ERROR_ALREADY_EXISTS && waited < 80 {
+        if let Ok(h) = _mutex {
+            unsafe {
+                let _ = windows::Win32::Foundation::CloseHandle(h);
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        waited += 1;
+        _mutex = unsafe { CreateMutexW(None, true, w!("Local\\Zashiron.Aether.Core")) };
+    }
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
         unsafe {
             if let Ok(h) = FindWindowW(app::CLASS, None) {

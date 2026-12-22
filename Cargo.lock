@@ -16,6 +16,7 @@ dependencies = [
  "crossbeam-channel",
  "serde",
  "serde_json",
+ "sha2",
  "windows 0.101.0",
  "windows-numerics 0.101.0",
 ]

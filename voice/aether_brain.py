@@ -53,6 +53,14 @@ HERE = Path(__file__).resolve().parent
 LOCAL = Path(os.environ.get("LOCALAPPDATA", HERE)) / "Zashiron" / "Aether"
 NEEDLE_CONFIDENT = 0.80
 MAX_STEPS = 6
+ACT_STEPS = 14  # a task inside an app: look, act, check, repeat
+# Clicking and typing in apps is offered only for requests about doing something in an app. A plain
+# "write a sentence" must be answered, not typed into whatever window happens to be in front.
+ACT_INTENT = re.compile(
+    r"\b(click|press|tap|scroll|select|tick|untick|check the box|fill (?:in|out)|type (?:in|into|it|this|that|the)|"
+    r"enter (?:the|my|it|this)|in (?:the )?(?:app|window|browser|notepad|word|excel|outlook|chrome|edge|settings|explorer|tab|field|box|form|menu)|"
+    r"on (?:the )?(?:screen|button|link|tab|menu)|button|menu|tab\b|toolbar|field|text box|dropdown|"
+    r"(?:go|navigate) to|use (?:the )?(?:app|window)|do (?:it|this|that) (?:for me|in))", re.I)
 IDLE_UNLOAD_S = 300
 
 
@@ -269,6 +277,17 @@ THINK = re.compile(r"<think>.*?(</think>|$)", re.S)
 PY_CALLS = re.compile(r"(?:<\|tool_call_start\|>)?\s*\[\s*([A-Za-z_]\w*\s*\(.*?\))\s*\]\s*(?:<\|tool_call_end\|>)?", re.S)
 
 
+REASONING = re.compile(r"^\s*(?:okay|ok|alright|hmm|so|wait|let me|let's see|first,? i|i need to|the user)\b[^.]{0,80}"
+                       r"(?:\.|,)[\s\S]*\b(?:the user|user's|i should|i need|let me|maybe|wait)\b", re.I)
+
+
+def _settings() -> dict:
+    try:
+        return json.loads((Path(os.environ["APPDATA"]) / "Zashiron/Aether/settings.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
 def clean(text: str) -> str:
     raw = text or ""
     body = raw
@@ -277,11 +296,15 @@ def clean(text: str) -> str:
     body = THINK.sub("", body)
     body = re.sub(r"<\|tool_call_start\|>.*?<\|tool_call_end\|>", "", body, flags=re.S)
     cleaned = body.replace("</think>", "").strip()
-    if cleaned:
-        return cleaned
-    # If model only wrote inside <think>, fallback to the body rather than blank
-    fallback = re.sub(r"</?think>", "", raw).strip()
-    return fallback
+    final = re.search(r"<final_answer>(.*?)(?:</final_answer>|$)", cleaned, flags=re.S | re.I)
+    if final and final.group(1).strip():
+        cleaned = final.group(1).strip()  # the model wrapped its answer, with reasoning before it
+    cleaned = re.sub(r"</?(?:final_answer|answer|response)>", "", cleaned, flags=re.I).strip()
+    if "<think>" in raw and "</think>" not in raw:
+        return ""  # cut off mid-thought: there's no answer in it
+    if REASONING.match(cleaned):
+        return ""  # thinking out loud without tags ("Okay, let's see. The user...") isn't an answer
+    return cleaned
 
 
 def calls_in_text(text: str) -> list[dict]:
@@ -331,6 +354,14 @@ class Brain:
         self.schemas = [s.schema for s in self.skills.values()]
         self.tools = [{"type": "function", "function": {k: v for k, v in s.items() if k != "triggers"}} for s in self.schemas]
         self.memory = Memory()
+        self.ltm = None  # long-term memory (memory.py), unless turned off in Studio
+        if _settings().get("assistant_memory", True):
+            try:
+                import memory as _memory
+                self.ltm = _memory.LongTermMemory()
+                threading.Thread(target=self.ltm.prune, daemon=True).start()
+            except Exception as e:
+                sys.stderr.write(f"long-term memory off: {e}\n")
         models = find_models()
         self.llm = LLM(models) if models else None
         self.needle = None
@@ -360,6 +391,27 @@ class Brain:
         self._pending.pop(cid, None)
         return bool(out and out[0])
 
+    def reword(self, text: str, how: str) -> str:
+        """Dictation's "polish that" / "make that more formal": the model rewords text you dictated.
+        Only on request; the result must keep every name, number and fact, and "undo" restores the original."""
+        if self.llm is None:
+            raise RuntimeError("the assistant's model isn't installed")
+        style = {"polished": "clear and correct: fix grammar, punctuation and awkward phrasing"}.get(how, f"more {how}")
+        msg = self.llm.chat([
+            {"role": "system", "content": "You reword text the user dictated. Make it " + style + ". Keep the meaning, "
+             "every name, number, date and fact, and the same language. Add nothing new. Reply with only the "
+             "reworded text: no quotes, no explanation."},
+            {"role": "user", "content": text},
+        ], [])
+        out = clean(msg.get("content") or "")
+        out = out.strip().strip('"“”').strip()
+        # Never accept a rewrite that dropped a number or a name: that's a changed fact, not a polish.
+        must = set(re.findall(r"\d[\d.,:]*|\b[A-Z][a-z]+\b", text)) - {text.split()[0] if text.split() else ""}
+        missing = [m for m in must if m not in out]
+        if not out or missing:
+            raise RuntimeError(f"the rewording changed {', '.join(missing[:3]) or 'the text'}, so I kept yours")
+        return out
+
     def answer_confirm(self, cid: str, ok: bool) -> None:
         for key, (ev, out) in list(self._pending.items()):
             if not cid or key == cid:
@@ -382,9 +434,32 @@ class Brain:
             if self.session is not None and self.session.running:
                 self.session.say(answer)
             self.mouth.speak(rid, answer)
-        elif self.session is not None:
-            self.session.answered()
+        else:
+            if self.session is not None:
+                self.session.answered()
+            # A typed question gets a spoken answer too, unless that's turned off ("Speak answers" in the chat).
+            if answer and source == "studio" and _settings().get("speak_answers", True):
+                self.mouth.speak(rid, answer)
         return answer
+
+    def _memory_command(self, text: str) -> str:
+        import memory as _memory
+        t = text.strip()
+        m = _memory.REMEMBER.match(t)
+        if m:
+            what = m.group("what").strip().rstrip(".")
+            self.ltm.add(what[0].upper() + what[1:] + ".", "note", "user")
+            return "Got it, I'll remember that."
+        m = re.match(r"^\s*(?:please\s+)?forget\s+(?:that|about|what i said about)?\s*(?P<what>.{3,})$", t, re.I)
+        if m and not re.match(r"^\s*forget it\b", t, re.I):
+            gone = self.ltm.forget_matching(m.group("what"))
+            return f"Forgotten: “{gone[0]}”" if gone else "I don't have anything like that in my memory."
+        if re.search(r"\bwhat do you (?:remember|know) about me\b|\bwhat have i told you\b", t, re.I):
+            items = [x for x in self.ltm.all() if x["kind"] in ("note", "about_you")][:8]
+            if not items:
+                return "Nothing yet. Tell me things like “remember that my sister is called Priya”."
+            return "Here's what I remember: " + " ".join(x["text"] for x in items) + " You can delete any of it in Aether Studio."
+        return ""
 
     def _ask(self, text: str, rid: str, source: str, voice: bool) -> str:
         t0 = time.time()
@@ -398,6 +473,14 @@ class Brain:
                 history += [h, recent[i + 1]]
         history = history[-4:]
         self.memory.add("user", text, source)
+
+        # 0. Long-term memory: "remember that…", "forget…", "what do you remember about me?" need no model.
+        if self.ltm is not None:
+            quick = self._memory_command(text)
+            if quick:
+                self.memory.add("assistant", quick, source, {"by": "memory"})
+                emit("answer", id=rid, text=quick, by="memory", ms=round((time.time() - t0) * 1000))
+                return quick
 
         # 1. Needle: one confident call to a quick skill is the whole job.
         if self.needle is not None:
@@ -426,30 +509,67 @@ class Brain:
             return answer
         emit("route", id=rid, by="lfm", ms=round((time.time() - t0) * 1000))
         self.llm.ensure(rechoose=True)
-        messages = [{"role": "system", "content": system_prompt(history, voice)}]
+        # Using apps (click/type) is off unless turned on: without sight of the screen, a small model can
+        # act in the wrong place. Agents get it through their own MCP "act" scope instead.
+        acting = (bool(ACT_INTENT.search(text)) and bool(_settings().get("assistant_can_act", False))) or source.startswith("agent")
+        tools = self.tools if acting else [t for t in self.tools if self.skills[t["function"]["name"]].risk != "act"]
+        prompt = system_prompt(history, voice)
+        if self.ltm is not None:
+            try:
+                import memory as _memory
+                hits = self.ltm.recall(text, k=3)
+                if hits:
+                    prompt += _memory.for_prompt(hits)
+                    emit("recalled", id=rid, items=[{"id": h.id, "text": h.text, "score": h.score} for h in hits])
+            except Exception as e:
+                emit("warning", id=rid, text=f"memory recall failed: {e}")
+        if acting:
+            prompt += ("\nThis is a task inside an app. Work in a loop: look_at_window, do one action (click_control, "
+                       "type_text, press_keys, scroll_window), then read its 'after' check. If 'changed' is false or it went "
+                       "wrong, look again and try another way; after two failed tries, stop and tell the user what you saw. "
+                       "Never guess control numbers: use the ones from your latest look_at_window. The user can press Esc "
+                       "or move the mouse to stop you; if that happens, stop and say so.")
+        messages = [{"role": "system", "content": prompt}]
         messages.append({"role": "user", "content": text})
         used = []
         answer = ""
-        for _step in range(MAX_STEPS):
-            msg = self.llm.chat(messages, self.tools)
+        retried = False
+        for _step in range(ACT_STEPS if acting else MAX_STEPS):
+            msg = self.llm.chat(messages, tools)
             content = msg.get("content") or ""
             calls = [{"name": c["function"]["name"], "arguments": _json(c["function"].get("arguments")), "id": c.get("id", "")}
                      for c in (msg.get("tool_calls") or [])]
+            allowed = {t["function"]["name"] for t in tools}
+            calls = [c for c in calls if c["name"] in allowed]
             if not calls:
-                calls = [dict(c, id=f"call{_step}{i}") for i, c in enumerate(calls_in_text(content)) if c["name"] in self.skills]
+                calls = [dict(c, id=f"call{_step}{i}") for i, c in enumerate(calls_in_text(content)) if c["name"] in allowed]
             if not calls:
                 answer = clean(content)
+                if not answer and not retried:  # it only thought: ask once more for the answer itself
+                    retried = True
+                    messages.append({"role": "assistant", "content": "(thinking)"})
+                    messages.append({"role": "user", "content": "Now give your answer to my request in one to three plain "
+                                     "sentences, using what the tools returned. No reasoning."})
+                    tools = []
+                    continue
                 break
             messages.append({"role": "assistant", "content": "",
                              "tool_calls": [{"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["arguments"])}} for c in calls]})
+            stopped = False
             for c in calls:
                 result = self.run_skill(c["name"], c["arguments"])
+                stopped = stopped or bool(result.get("stopped"))
                 used.append(c["name"])
                 emit("tool", id=rid, name=c["name"], args=c["arguments"], result=_short(result))
                 messages.append({"role": "tool", "tool_call_id": c["id"], "content": json.dumps(_short(result), default=str)})
+            if stopped:  # the user pressed Esc or took the mouse: hand the PC back, don't carry on
+                answer = "Stopped. The PC is yours."
+                break
         if not answer:
             answer = "I couldn't finish that. Try asking in a different way."
         self.memory.add("assistant", answer, source, {"tools": used, "by": "lfm"})
+        if self.ltm is not None and not source.startswith("agent"):
+            threading.Thread(target=self.ltm.observe, args=(text, answer, source), daemon=True).start()
         emit("answer", id=rid, text=answer, by="lfm", device=self.llm.device, tools=used, ms=round((time.time() - t0) * 1000))
         return answer
 
@@ -542,14 +662,23 @@ def main() -> None:
                             brain.answer_confirm("", bool(yes))
                             return
                     asks.put({"op": "ask", "id": f"v{int(time.time() * 1000)}", "text": text, "source": "voice", "voice": True})
-                brain.session = VoiceSession(emit, brain.ears, heard)
+                intent = None
+                if brain.needle is not None:  # the voice router's small model: Needle's embeddings
+                    try:
+                        from intent import IntentModel
+                        intent = IntentModel(brain.needle)
+                        intent.train()
+                    except Exception as e:
+                        emit("warning", text=f"Voice intent model unavailable, using rules: {e}")
+                        intent = None
+                brain.session = VoiceSession(emit, brain.ears, heard, intent, polisher=brain.reword)
                 brain.mouth.sink = lambda sid, audio, sr: brain.session.play(sid, audio, sr)
             mode, first = cmd.get("mode", "smart"), (cmd.get("ask") or "").strip()
 
             def begin(mode=mode, first=first):
                 brain.ears.warm()
-                brain.session.mode = mode if mode in ("smart", "dictate", "talk") else "smart"
                 brain.session.start()
+                brain.session.set_mode(mode)  # "dictate" / "talk" only lean the one voice mode
                 if first:  # "Hey Aether, <request>": answer it straight away
                     brain.session.state(heard=first, phase="thinking")
                     asks.put({"op": "ask", "id": f"v{int(time.time() * 1000)}", "text": first, "source": "voice", "voice": True})
@@ -557,7 +686,7 @@ def main() -> None:
             threading.Thread(target=begin, daemon=True).start()
         elif op == "voice_mode":
             if brain.session is not None:
-                brain.session.set_mode(cmd.get("mode", "smart"))
+                brain.session.set_mode(cmd.get("mode", ""))
         elif op == "voice_stop":
             brain.mouth.stop()
             if brain.session is not None:
@@ -575,6 +704,14 @@ def main() -> None:
             brain.answer_confirm(cmd.get("cid", ""), bool(cmd.get("ok")))
         elif op == "history":
             emit("history", turns=brain.memory.recent(int(cmd.get("n", 40))))
+        elif op == "memories":
+            emit("memories", items=brain.ltm.all() if brain.ltm else [], enabled=brain.ltm is not None)
+        elif op == "memory_delete" and brain.ltm:
+            brain.ltm.delete(int(cmd.get("mid", 0)))
+            emit("memories", items=brain.ltm.all(), enabled=True)
+        elif op == "memory_clear" and brain.ltm:
+            brain.ltm.clear()
+            emit("memories", items=[], enabled=True)
         elif op == "reset":
             brain.memory.reset()
             emit("history", turns=[])

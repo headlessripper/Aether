@@ -106,13 +106,15 @@ uniform vec3 u_colorBase;
 uniform vec3 u_colorEdge;
 uniform float u_glow;
 void main() {
+  // Direct3D (WebView2's ANGLE) returns NaN for pow() of a negative number, which paints white:
+  // the interpolated normal isn't unit length, so clamp before every pow.
   vec3 viewDir = normalize(cameraPosition - vPosition);
-  float facing = dot(viewDir, vNormal);
-  float fresnel = pow(1.0 - facing, 3.0);
+  float facing = clamp(dot(viewDir, normalize(vNormal)), 0.0, 1.0);
+  float fresnel = pow(max(1.0 - facing, 0.0), 3.0);
   vec3 color = mix(u_colorBase, u_colorEdge, fresnel);
-  color += u_colorEdge * pow(max(facing, 0.0), 6.0) * u_glow * 0.35;
+  color += u_colorEdge * pow(facing, 6.0) * u_glow * 0.35;
   color += vec3(1.0) * pow(fresnel, 6.0) * u_glow * 0.25;
-  gl_FragColor = vec4(color, 1.0);
+  gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }`;
 
 function canUseWebGL(): boolean {

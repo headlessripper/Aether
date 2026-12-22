@@ -106,7 +106,8 @@ def main() -> None:
             continue
         if stream is None:
             try:
-                stream = sd.InputStream(samplerate=RATE, channels=1, dtype="float32", blocksize=BLOCK, callback=on_mic)
+                import mic_hub
+                stream = mic_hub.input_stream(samplerate=RATE, channels=1, dtype="float32", blocksize=BLOCK, callback=on_mic)
                 stream.start()
             except Exception as e:
                 log(f"no microphone: {e}")

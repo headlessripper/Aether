@@ -24,6 +24,16 @@ export type Settings = {
   show_reading_bar: boolean;
   glass: boolean;
   allow_web: boolean;
+  assistant_can_act?: boolean;
+  dictation_style?: "clean" | "faithful";
+  dictation_second_pass?: boolean;
+  voice_identity?: "anyone" | "me";
+  assistant_memory?: boolean;
+  speak_answers?: boolean;
+  spoken_alerts?: boolean;
+  onboarded?: boolean;
+  check_updates?: boolean;
+  auto_update_download?: boolean;
   agent_scopes?: Record<string, "allow" | "ask" | "off">;
   agent_grants?: Record<string, unknown>;
   apps: Record<string, { speed?: number | null; voice?: string | null }>;
@@ -128,7 +138,7 @@ export function useVoices(): string[] {
 
 export const preview = (text: string, voice: string, speed: number) => call<boolean>("preview", { text, voice, speed }, false);
 export const stopPreview = () => call<boolean>("stop", undefined, false);
-export const openFolder = (which: "logs" | "config") => call<void>("open_folder", { which });
+export const openFolder = (which: "logs" | "config" | "recordings") => call<void>("open_folder", { which });
 export const startCore = () => call<boolean>("start_core", undefined, false);
 
 const LANGS: Record<string, string> = {

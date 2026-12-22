@@ -53,11 +53,42 @@ def log(msg):
 _SENTENCE = re.compile(r"(?<=[.!?…])[\"')\]]*\s+|\n+")
 
 
+def unwrap(text):
+    """Join lines that were only wrapped to fit the screen or page. Text read off the screen has a
+    line break at the end of every visual line; spoken as is, each line ends like a sentence, with a
+    falling tone and a pause mid-sentence. Paragraph breaks, lines ending a sentence and short lines
+    (headings, list items) stay separate."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    out = []
+    for para in re.split(r"\n\s*\n", text):
+        lines = [l.strip() for l in para.split("\n") if l.strip()]
+        width = max((len(l) for l in lines), default=0)  # wrapped lines run close to this
+        joined = ""
+        for i, line in enumerate(lines):
+            if not joined:
+                joined = line
+                continue
+            prev = joined.rsplit("\n", 1)[-1]
+            ends = re.search(r"[.!?…:;][\"')\]]*$", prev)
+            bullet = re.compile(r"^(?:[-•*·▪●◦]|\d{1,3}[.)])\s")
+            listed = bullet.match(line) or bullet.match(prev)
+            short = len(prev) < 0.6 * width and not prev.endswith(",")  # a heading, or a line that ended
+            if re.search(r"[A-Za-z]-$", prev) and re.match(r"[a-z]", line) and not listed:
+                joined = joined[:-1] + line           # "exam-" + "ple" -> "example"
+            elif ends or listed or short:
+                joined += "\n" + line
+            else:
+                joined += " " + line
+        if joined:
+            out.append(joined)
+    return "\n\n".join(out)
+
+
 def chunks_for_speech(text, first_max=40, second_max=120, max_chars=280):
     """Split into sentence-sized chunks, growing in size. Measured on this engine, latency is
     about 0.14 s + 13 ms per character, so a ~40-character first chunk is heard in about half
     a second; while it plays, the next (longer) chunk is synthesised, and so on."""
-    parts = [p.strip() for p in _SENTENCE.split(text) if p and p.strip()]
+    parts = [p.strip() for p in _SENTENCE.split(unwrap(text)) if p and p.strip()]
     out = []
     for p in parts:
         while len(p) > max_chars:
@@ -66,12 +97,25 @@ def chunks_for_speech(text, first_max=40, second_max=120, max_chars=280):
             p = p[cut:].strip()
         if p:
             out.append(p)
+    # The first chunks are kept short so speech starts sooner, but a cut is a pause: cut at a comma
+    # (where a speaker pauses anyway), and mid-phrase only when the sentence is long enough that
+    # waiting for all of it would be worse.
     for index, limit in ((0, first_max), (1, second_max)):
         if len(out) > index and len(out[index]) > limit:
             head = out[index]
-            cut = _soft_cut(head, limit, min_len=limit // 2)
-            out[index:index + 1] = [head[:cut].strip(), head[cut:].strip()]
+            cut = _comma_cut(head, int(limit * 1.75), min_len=limit // 2)
+            if cut is None and len(head) > limit * 2.5:
+                cut = _soft_cut(head, limit, min_len=limit // 2)
+            if cut:
+                out[index:index + 1] = [head[:cut].strip(), head[cut:].strip()]
     return [c for c in out if c]
+
+
+def _comma_cut(s, limit, min_len=20):
+    """Last comma/semicolon/colon/dash at or before `limit`, or None."""
+    window = s[:limit]
+    best = max(window.rfind(m) for m in (";", ":", ",", " –", " -"))
+    return best + 1 if best >= min_len and best < len(s) - 8 else None
 
 
 def _soft_cut(s, limit, min_len=40):
@@ -185,8 +229,9 @@ class BargeIn:
             self.vad = SileroVAD(threshold=0.6)
             log(f"barge-in ready (echo canceller: {self.coordinator.aec.name})")
         self.vad.reset()
-        self.stream = sd.InputStream(samplerate=self.RATE, channels=1, dtype="float32",
-                                     blocksize=self.BLOCK, callback=self._on_mic)
+        import mic_hub
+        self.stream = mic_hub.input_stream(samplerate=self.RATE, channels=1, dtype="float32",
+                                           blocksize=self.BLOCK, callback=self._on_mic)
         self.stream.start()
         threading.Thread(target=self._close_when_quiet, daemon=True).start()
 

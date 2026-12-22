@@ -67,6 +67,17 @@ def _pattern(el, pid: int, iface_name: str):
 
 
 def _foreground() -> int:
+    """The window the user is working in: the front one, skipping Aether's own (Studio, voice widget),
+    which are in front when the request was made from them."""
+    hwnd = user32.GetForegroundWindow()
+    for _ in range(60):
+        if not hwnd:
+            break
+        t = _title(hwnd)
+        if t and not t.startswith("Aether") and user32.IsWindowVisible(hwnd) and not user32.GetWindow(hwnd, 4) \
+                and _title(hwnd) not in ("Program Manager", "Windows Input Experience"):
+            return hwnd
+        hwnd = user32.GetWindow(hwnd, 2)  # GW_HWNDNEXT: next window down in z-order
     return user32.GetForegroundWindow()
 
 
@@ -128,8 +139,25 @@ class Stopped(Exception):
     pass
 
 
+def _hold_window() -> None:
+    """Every action happens in the window that was looked at, never wherever focus happens to be.
+    If that window isn't in front, bring it back; if that fails, don't act."""
+    if not _looked_at or not user32.IsWindow(_looked_at):
+        raise Stopped("I haven't looked at a window yet, so I didn't act. Say which app to use.")
+    if user32.GetForegroundWindow() != _looked_at:
+        if user32.IsIconic(_looked_at):
+            user32.ShowWindow(_looked_at, 9)
+        user32.keybd_event(0x12, 0, 0, 0)
+        user32.SetForegroundWindow(_looked_at)
+        user32.keybd_event(0x12, 0, 2, 0)
+        time.sleep(0.25)
+        if user32.GetForegroundWindow() != _looked_at:
+            raise Stopped(f"I couldn't bring {_title(_looked_at)} to the front, so I didn't act there.")
+
+
 def _guard() -> None:
     """Before every action: Esc pressed, or the user moved the mouse, means stop."""
+    _hold_window()
     if user32.GetAsyncKeyState(0x1B) & 0x8001:
         raise Stopped("You pressed Esc, so I stopped.")
     if _mouse_at is not None:
@@ -269,8 +297,9 @@ def look_at_window(window: str = "") -> dict:
             break
     out = {"window": _title(hwnd), "app": _process(hwnd), "controls": controls,
            "message": f"{len(controls)} controls in {_title(hwnd)}."}
-    global _text_lines
+    global _text_lines, _looked_at
     _text_lines = []
+    _looked_at = hwnd
     if len(controls) < 8:
         # The app shows little to UI Automation (many browsers and games): read its text with OCR, so
         # click_control can still click words on screen.
@@ -284,6 +313,7 @@ def look_at_window(window: str = "") -> dict:
 
 
 _text_lines: list[dict] = []
+_looked_at = 0  # the window last looked at
 
 
 def _text_point(control: str) -> tuple[int, int] | None:
@@ -300,6 +330,46 @@ def _text_point(control: str) -> tuple[int, int] | None:
     return None
 
 
+def _field_by_label(label: str) -> tuple[int, int] | None:
+    """Where the input box for an on-screen label is, for apps that show text but not their fields:
+    just right of the label if that's empty, otherwise just below it."""
+    if not _text_lines:
+        look_at_window(_title(_looked_at) if _looked_at else "")
+    want = label.strip().lower().rstrip(":")
+    hit = next((l for l in _text_lines if l["text"].strip().lower().rstrip(":") == want), None) \
+        or next((l for l in _text_lines if want and want in l["text"].lower()), None)
+    if hit is None:
+        return None
+    r = hit["rect"]
+
+    def free(x: int, y: int) -> bool:
+        return not any(o is not hit and o["rect"]["x"] - 4 <= x <= o["rect"]["x"] + o["rect"]["w"] + 4
+                       and o["rect"]["y"] - 4 <= y <= o["rect"]["y"] + o["rect"]["h"] + 4 for o in _text_lines)
+    right = (r["x"] + r["w"] + 60, r["y"] + r["h"] // 2)
+    below = (r["x"] + r["w"] // 2, r["y"] + int(r["h"] * 1.9))
+    return right if free(*right) and not free(*below) else below
+
+
+def _vision_point(control: str) -> tuple[int, int] | None:
+    """Ask the vision model where `control` is in the window last looked at (or the foreground one)."""
+    try:
+        import vision
+        if not vision.available():
+            return None
+        from skills.screen import window_rect
+        hwnd = _looked_at if _looked_at and user32.IsWindow(_looked_at) else _foreground()
+        left, top, w, h = window_rect(hwnd)
+        if w < 20 or h < 20:
+            return None
+        rect = (left, top, left + w, top + h)
+        hit = vision.eyes().locate(control, rect)
+        _log("vision", control=control, window=_title(hwnd), hit=hit)
+        return (hit["x"], hit["y"]) if hit else None
+    except Exception as e:
+        _log("vision", control=control, error=str(e))
+        return None
+
+
 def _find_window(text: str) -> int:
     text = text.lower()
     best = 0
@@ -311,8 +381,17 @@ def _find_window(text: str) -> int:
     return best
 
 
-def _target(control: str):
-    """A control by its number from look_at_window ("12" or "#12"), or by its name."""
+def _target(control: str, looked: bool = False):
+    """A control by its number from look_at_window ("12" or "#12"), or by its name. If it isn't among
+    what was last seen (or nothing was), looks at the window again first: small models often skip that."""
+    el = _match(control)
+    if el is None and not looked and not re.fullmatch(r"#?\d+", control.strip()):
+        look_at_window(_title(_looked_at) if _looked_at and user32.IsWindow(_looked_at) else "")
+        el = _match(control)
+    return el
+
+
+def _match(control: str):
     m = re.fullmatch(r"#?(\d+)", control.strip())
     if m and int(m.group(1)) in _seen:
         return _seen[int(m.group(1))]
@@ -332,8 +411,72 @@ def _target(control: str):
     return None
 
 
+# ---------------------------------------------------------------- verification
+# Every action is checked: Aether looks at the window before and after, and reports what changed
+# (the window, new or vanished controls, the focused field's text). The model uses this to confirm
+# it worked or to try something else, instead of assuming.
+
+def _snapshot() -> dict:
+    hwnd = _foreground()
+    names: set[str] = set()
+    focus = ""
+    try:
+        uia = _automation()
+        root = uia.ElementFromHandle(hwnd)
+        cond = uia.CreateTrueCondition()
+        found = root.FindAll(4, cond)  # TreeScope_Descendants
+        for i in range(min(found.Length, 400)):
+            try:
+                el = found.GetElement(i)
+                if el.CurrentControlType in INTERACTIVE and not el.CurrentIsOffscreen:
+                    n = (el.CurrentName or "").strip()
+                    if n:
+                        names.add(n[:60])
+            except Exception:
+                continue
+        f = uia.GetFocusedElement()
+        if f is not None and not f.CurrentIsPassword:
+            v = _pattern(f, 10002, "IUIAutomationValuePattern")
+            focus = ((f.CurrentName or "") + ": " + ((v.CurrentValue or "") if v is not None else ""))[:120]
+    except Exception:
+        pass
+    if len(names) < 8:  # the app shows little to accessibility: compare what's written on screen instead
+        try:
+            from .screen import ocr, window_rect
+            names |= {"text: " + l["text"].strip()[:60] for l in ocr(*window_rect(hwnd)).get("lines", []) if l["text"].strip()}
+        except Exception:
+            pass
+    return {"hwnd": hwnd, "title": _title(hwnd), "names": names, "focus": focus}
+
+
+def _verified(result: dict, before: dict) -> dict:
+    if "error" in result:
+        return result
+    time.sleep(0.35)
+    after = _snapshot()
+    appeared = sorted(after["names"] - before["names"])[:12]
+    gone = sorted(before["names"] - after["names"])[:12]
+    changed = after["hwnd"] != before["hwnd"] or after["title"] != before["title"] or appeared or gone or after["focus"] != before["focus"]
+    check = {"window_now": after["title"], "changed": bool(changed)}
+    if appeared:
+        check["appeared"] = appeared
+    if gone:
+        check["disappeared"] = gone
+    if after["focus"] and after["focus"] != before["focus"]:
+        check["focused_field"] = after["focus"]
+    if not changed:
+        check["hint"] = "Nothing visibly changed. Call look_at_window and try a different control, or tell the user."
+    result["after"] = check
+    return result
+
+
 @skill(risk="act")
 def click_control(control: str) -> dict:
+    before = _snapshot()
+    return _verified(_click_control(control), before)
+
+
+def _click_control(control: str) -> dict:
     """Click a button, link, menu item, tab, checkbox or list item in the window last looked at.
 
     Args:
@@ -345,12 +488,19 @@ def click_control(control: str) -> dict:
         if el is None:
             pt = _text_point(control)
             if pt is None:
-                return {"error": f"I can't find '{control}'. Call look_at_window first."}
+                look_at_window(_title(_looked_at) if _looked_at else "")
+                pt = _text_point(control)
+            how = "ocr+mouse"
+            if pt is None:
+                pt = _vision_point(control)  # icons, canvas apps, custom-drawn buttons
+                how = "vision+mouse"
+            if pt is None:
+                return {"error": f"I can't find '{control}' in {_title(_foreground()) or 'the window'}. Call look_at_window and use a control's number, or describe it differently."}
             if RISKY.search(control) and not confirm(f"Should I click \u201c{control}\u201d in {_title(_foreground())}?"):
                 return {"error": "The user said no, so I didn't click it."}
             _guard()
             _click_at(*pt)
-            _log("click", control=control, window=_title(_foreground()), how="ocr+mouse", at=pt)
+            _log("click", control=control, window=_title(_foreground()), how=how, at=pt)
             time.sleep(0.3)
             return {"message": f"Clicked {control}.", "how": "mouse"}
         name = el.CurrentName or control
@@ -384,6 +534,11 @@ def click_control(control: str) -> dict:
 
 @skill(risk="act")
 def type_text(text: str, control: str = "") -> dict:
+    before = _snapshot()
+    return _verified(_type_text(text, control), before)
+
+
+def _type_text(text: str, control: str = "") -> dict:
     """Type text into a field of the window last looked at, or wherever the cursor is.
 
     Args:
@@ -393,8 +548,18 @@ def type_text(text: str, control: str = "") -> dict:
     _begin()
     try:
         el = _target(control) if control else _automation().GetFocusedElement()
+        if control and el is None and (hwnd := _find_window(control)):
+            focus_window(control)  # it named a window, not a field: type where that window's cursor is
+            time.sleep(0.25)
+            el, control = _automation().GetFocusedElement(), ""
         if control and el is None:
-            return {"error": f"I can't find '{control}'. Call look_at_window first."}
+            spot = _field_by_label(control)
+            if spot is None:
+                return {"error": f"I can't find a field called '{control}' in {_title(_foreground())}."}
+            _guard()
+            _click_at(*spot)  # the field next to its label, as a person would
+            time.sleep(0.2)
+            el, control = _automation().GetFocusedElement(), ""
         if el is not None and el.CurrentIsPassword:
             _log("refused", reason="password field")
             return {"error": "That's a password field. I never type into those; please type it yourself."}
@@ -420,6 +585,11 @@ def type_text(text: str, control: str = "") -> dict:
 
 @skill(risk="act")
 def press_keys(keys: str) -> dict:
+    before = _snapshot()
+    return _verified(_press_keys(keys), before)
+
+
+def _press_keys(keys: str) -> dict:
     """Press a key or shortcut in the app the user is using, e.g. "ctrl+s", "enter", "alt+tab", "ctrl+shift+t".
 
     Args:
@@ -474,3 +644,41 @@ def list_windows() -> dict:
     """The app windows open right now, front-most first."""
     wins = [{"title": t, "app": p} for _, t, p in _windows()][:30]
     return {"windows": wins, "message": f"{len(wins)} windows open."}
+
+
+@skill(risk="act")
+def scroll_window(direction: str = "down", amount: int = 5) -> dict:
+    """Scroll the window under the mouse, or the front window, to see more of it.
+
+    Args:
+        direction: "down", "up", "left" or "right".
+        amount: How far, in wheel notches (1 to 20).
+    """
+    _begin()
+    before = _snapshot()
+    try:
+        _guard()
+        hwnd = _foreground()
+        rect = wintypes.RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(rect))
+        p = wintypes.POINT()
+        user32.GetCursorPos(ctypes.byref(p))
+        if not (rect.left <= p.x < rect.right and rect.top <= p.y < rect.bottom):  # wheel goes where the mouse is
+            user32.SetCursorPos((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2)
+            global _mouse_at
+            _mouse_at = ((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2)
+        n = max(1, min(20, int(amount)))
+        horizontal = direction.lower() in ("left", "right")
+        sign = -1 if direction.lower() in ("down", "left") else 1
+        for _ in range(n):
+            _send(_IN(0, _IU(mi=_MI(0, 0, (sign * 120) & 0xFFFFFFFF, 0x01000 if horizontal else 0x0800, 0, 0))))
+            time.sleep(0.03)
+        _log("scroll", direction=direction, amount=n, window=_title(hwnd))
+        return _verified({"message": f"Scrolled {direction}."}, before)
+    except Stopped as e:
+        return _stopped(e)
+
+
+# The wrappers above check every action; the model reads the inner functions' descriptions.
+for _outer, _inner in ((click_control, _click_control), (type_text, _type_text), (press_keys, _press_keys)):
+    _outer.__doc__ = _inner.__doc__

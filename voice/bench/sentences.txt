@@ -1,0 +1,40 @@
+Hey Aether, read the selected paragraph aloud.
+Aether, turn the volume down a little.
+Ether is a colourless liquid used in early anaesthesia.
+Open the OpenVox settings and switch the voice to Heart.
+Zashiron released a new build of Aether this morning.
+Ask Aether what my battery level is.
+Please send the quarterly report to Sam before Friday.
+The meeting has been moved to three thirty tomorrow afternoon.
+Can you find the invoice I downloaded last week?
+Needle routes quick commands and the thinking model handles the rest.
+Kokoro is the voice model that OpenVox uses for speech.
+The Rust core keeps a small tray icon and a few hotkeys.
+I think we should ship the installer on Monday.
+Dictate this: thanks for the notes, I will reply tonight.
+Set a reminder to call my mother at six.
+The function returns null when the list is empty.
+Whistle transcribes five seconds of audio in about a tenth of a second.
+Lock the computer and dim the screen.
+What is the capital of Australia?
+Let me know if you need anything else from me.
+Aether and OpenVox both run entirely on this computer.
+Switch to dark mode and close the browser tab.
+The echo canceller removes Aether's own voice from the microphone.
+Search the web for the latest Windows update.
+Our goal this quarter is to double the number of sign ups.
+New paragraph. The results were better than we expected.
+Delete that and type the final version instead.
+Alpha remembers projects, preferences and recurring tasks.
+Read the third line of the email from Daniel.
+How many days are left until the conference in Lisbon?
+The GPU was throttled, so the processor was faster.
+Please review the pull request and leave comments.
+Aether, stop talking.
+Translate this sentence into French for me.
+The microphone picks up the fan and the keyboard.
+Take a screenshot and save it to the desktop.
+My name is Nate and I live near the station.
+Open Notepad and write a short list of groceries.
+The assistant asks before it sends, deletes or buys anything.
+Good morning, Aether. What is on my calendar today?
